@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>人間は意図、AIは実装：要件を伝えるだけのAI駆動開発ワークフロー</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --bg: #0f172a; --bg-card: #1e293b; --bg-card2: #1a2332;
+  --text: #e2e8f0; --text-dim: #94a3b8; --accent: #38bdf8;
+  --human: #a855f7; --ai: #22c55e; --route: #4285f4;
+  --font: 'Noto Sans JP', sans-serif; --mono: 'JetBrains Mono', monospace;
+}
+html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: var(--font); }
+
+.slide {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  opacity: 0; visibility: hidden; transition: opacity 0.6s, visibility 0.6s;
+  padding: clamp(30px, 5vw, 80px); overflow: hidden;
+}
+.slide.active { opacity: 1; visibility: visible; }
+.map-bg {
+  position: absolute; inset: 0; z-index: 0;
+  background:
+    linear-gradient(rgba(56,189,248,0.02) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(56,189,248,0.02) 1px, transparent 1px),
+    radial-gradient(ellipse at 30% 70%, rgba(66,133,244,0.06) 0%, transparent 60%),
+    radial-gradient(ellipse at 80% 20%, rgba(34,197,94,0.04) 0%, transparent 50%),
+    var(--bg);
+  background-size: 50px 50px, 50px 50px, 100% 100%, 100% 100%;
+}
+.content { position: relative; z-index: 1; width: 100%; height: 100%; }
+.nav-dots { position: fixed; bottom: clamp(12px,2vh,24px); left: 50%; transform: translateX(-50%); display: flex; gap: 12px; z-index: 100; }
+.nav-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--text-dim); opacity: 0.4; cursor: pointer; transition: all 0.3s; border: none; }
+.nav-dot.active { opacity: 1; background: var(--accent); transform: scale(1.3); }
+.slide-counter { position: fixed; top: 14px; right: 20px; font-family: var(--mono); font-size: clamp(15px,1.8vw,22px); color: var(--text-dim); opacity: 0.5; z-index: 100; }
+
+/* ═══ SLIDE 1 ═══ */
+.s1-top-row { display: flex; align-items: center; gap: clamp(15px,1.9vw,28px); margin-bottom: clamp(6px,1.2vh,14px); opacity:0; transform:translateY(-20px); transition: opacity 0.5s 0.2s, transform 0.5s 0.2s; }
+.s1-top-row.show { opacity:1; transform:translateY(0); }
+.s1-pin { width: clamp(40px,5vw,60px); height: clamp(40px,5vw,60px); filter: drop-shadow(0 0 12px rgba(56,189,248,0.4)); animation: fl 3s ease-in-out infinite; }
+@keyframes fl { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
+.s1-event-tag { font-size: clamp(15px,1.8vw,24px); color: var(--text-dim); background: rgba(30,41,59,0.7); border: 1px solid rgba(255,255,255,0.08); border-radius: 20px; padding: clamp(6px,0.6vh,10px) clamp(17px,2vw,30px); }
+.s1-title { font-size: clamp(32px,6vw,80px); font-weight: 900; text-align: center; line-height: 1.2; color: var(--text); opacity:0; transform:translateY(20px); transition: opacity 0.3s 0.1s, transform 0.3s 0.1s; }
+.s1-title.show { opacity:1; transform:translateY(0); }
+.s1-subtitle { font-size: clamp(20px,3vw,40px); color: var(--text-dim); margin-top: clamp(4px,0.8vh,10px); text-align: center; opacity:0; transition: opacity 0.3s 0.2s; }
+.s1-subtitle.show { opacity:1; }
+.s1-flow { display: flex; align-items: stretch; gap: clamp(4px,0.6vw,10px); margin-top: clamp(24px,4vh,48px); width: 100%; max-width: 1300px; opacity:0; transform:translateY(16px); transition: opacity 0.3s 0.4s, transform 0.3s 0.4s; }
+.s1-flow.show { opacity:1; transform:translateY(0); }
+.s1-flow-step { flex:1; display: flex; flex-direction: column; align-items: center; gap: clamp(6px,0.8vh,10px); padding: clamp(18px,2.5vw,32px) clamp(12px,1.5vw,20px); background: rgba(30,41,59,0.5); backdrop-filter:blur(10px); border: 1.5px solid rgba(255,255,255,0.08); border-radius: 16px; }
+.s1-flow-icon { font-size: clamp(32px,4.5vw,56px); line-height:1; }
+.s1-flow-maps { font-size: clamp(11px,1.3vw,16px); color: var(--route); font-weight:700; font-family:var(--mono); letter-spacing:0.02em; opacity:0.8; }
+.s1-flow-label { font-size: clamp(17px,2.3vw,30px); font-weight:900; text-align:center; }
+.s1-flow-step:nth-child(1) .s1-flow-label { color:var(--human); }
+.s1-flow-step:nth-child(2) .s1-flow-label { color:var(--accent); }
+.s1-flow-step:nth-child(3) .s1-flow-label { color:var(--ai); }
+.s1-flow-step:nth-child(4) .s1-flow-label { color:var(--ai); }
+.s1-flow-desc { font-size: clamp(12px,1.4vw,18px); color: var(--text-dim); text-align:center; line-height:1.4; white-space:nowrap; }
+.s1-flow-arrow { display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.s1-flow-arrow .arrow-chevron { width:clamp(24px,3vw,36px); height:clamp(24px,3vw,36px); }
+.s1-stats { display:flex; gap:clamp(15px,2.5vw,32px); margin-top:clamp(20px,3vh,40px); opacity:0; transform:translateY(16px); transition: opacity 0.3s 0.6s, transform 0.3s 0.6s; }
+.s1-stats.show { opacity:1; transform:translateY(0); }
+.s1-stat { text-align:center; padding:clamp(13px,1.5vw,22px) clamp(20px,3.2vw,42px); background:rgba(30,41,59,0.6); backdrop-filter:blur(8px); border:1px solid rgba(255,255,255,0.06); border-radius:14px; }
+.s1-stat-num { font-family:var(--mono); font-weight:900; font-size:clamp(34px,5.5vw,68px); line-height:1; display:block; }
+.s1-stat:nth-child(1) .s1-stat-num{color:var(--accent)} .s1-stat:nth-child(2) .s1-stat-num{color:var(--ai)} .s1-stat:nth-child(3) .s1-stat-num{color:var(--human)}
+.s1-stat-label { font-size:clamp(14px,1.7vw,20px); color:var(--text-dim); margin-top:4px; display:block; }
+.s1-author { position:absolute; bottom:clamp(28px,4vh,50px); font-size:clamp(16px,2vw,24px); color:var(--text-dim); opacity:0.6; text-align:center; }
+
+/* ═══ SLIDE 2 — Full Map Simulation ═══ */
+#slide2 .map-bg {
+  background: #242f3e;
+}
+#slide2C .map-bg {
+  background: #242f3e;
+}
+.s2-box { width:100%; height:100%; position:relative; }
+.search-bar { position:absolute; top:clamp(12px,2.5vh,28px); left:50%; transform:translateX(-50%); width:min(92%,780px); height:clamp(46px,7vh,60px); background:var(--bg-card); border-radius:30px; box-shadow:0 4px 20px rgba(0,0,0,0.4),0 0 0 1px rgba(255,255,255,0.06); display:flex; align-items:center; padding:0 clamp(16px,2vw,26px); gap:clamp(8px,1vw,14px); opacity:0; transform:translateX(-50%) translateY(-20px); transition:opacity 0.5s,transform 0.5s; z-index:10; }
+.search-bar.show { opacity:1; transform:translateX(-50%) translateY(0); }
+.search-icon { color:var(--text-dim); flex-shrink:0; }
+.search-text { font-family:var(--font); font-size:clamp(18px,2.6vw,30px); color:var(--text); white-space:nowrap; overflow:hidden; }
+.search-cursor { display:inline-block; width:2px; height:1.2em; background:var(--accent); margin-left:2px; animation:bk 0.8s step-end infinite; vertical-align:text-bottom; }
+@keyframes bk { 0%,100%{opacity:1} 50%{opacity:0} }
+.s2-calc { display:flex; flex-direction:column; align-items:center; gap:14px; opacity:0; transition:opacity 0.4s; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); z-index:15; }
+.s2-calc.show { opacity:1; }
+.s2-spinner { width:88px; height:88px; border-radius:50%; border:6px solid rgba(66,133,244,0.15); border-top-color:var(--route); animation:sp 0.8s linear infinite; }
+@keyframes sp { to{transform:rotate(360deg)} }
+.s2-calc-text { font-size:clamp(30px,4vw,44px); color:var(--text-dim); }
+.map-svg { position:absolute; inset:0; width:100%; height:100%; }
+.route-bg { fill:none; stroke:rgba(66,133,244,0.15); stroke-width:14; stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:2000; stroke-dashoffset:2000; transition:stroke-dashoffset 4s ease-in-out; }
+.route-bg.drawn { stroke-dashoffset:0; }
+.route-line { fill:none; stroke:var(--route); stroke-width:4.5; stroke-linecap:round; stroke-linejoin:round; filter:drop-shadow(0 0 8px rgba(66,133,244,0.4)); stroke-dasharray:2000; stroke-dashoffset:2000; transition:stroke-dashoffset 4s ease-in-out; }
+.route-line.drawn { stroke-dashoffset:0; }
+.wp { opacity:0; transition:opacity 0.5s; }
+.wp.show { opacity:1; }
+.wp-ring { animation:wpPop 0.5s ease; }
+@keyframes wpPop { 0%{r:0} 60%{r:11} 100%{r:8} }
+.wp-lbl { font-family:var(--font); font-size:18px; font-weight:700; fill:var(--text); text-anchor:middle; }
+.wp-sub { font-family:var(--font); font-size:13px; fill:var(--text-dim); text-anchor:middle; }
+.marker { opacity:0; transition:opacity 0.3s; filter:drop-shadow(0 0 8px var(--accent)); }
+.marker.show { opacity:1; }
+/* Direction Panel */
+.dir-panel { position:absolute; left:clamp(10px,2vw,28px); top:clamp(70px,12vh,100px); width:min(300px,34vw); background:rgba(15,23,42,0.92); backdrop-filter:blur(12px); border:1px solid rgba(255,255,255,0.06); border-radius:16px; padding:clamp(14px,1.8vw,24px); opacity:0; transform:translateX(-30px); transition:opacity 0.5s,transform 0.5s; z-index:10; }
+.dir-panel.show { opacity:1; transform:translateX(0); }
+.dir-hdr { font-size:clamp(11px,1.2vw,15px); color:var(--text-dim); font-weight:700; letter-spacing:0.05em; text-transform:uppercase; margin-bottom:8px; }
+.dir-title { font-size:clamp(16px,2vw,24px); font-weight:900; color:var(--accent); margin-bottom:4px; }
+.dir-meta { font-size:clamp(12px,1.3vw,16px); color:var(--text-dim); margin-bottom:12px; padding-bottom:10px; border-bottom:1px solid rgba(255,255,255,0.06); }
+.dir-step { display:flex; align-items:flex-start; gap:clamp(8px,1vw,14px); padding:clamp(5px,0.7vh,9px) 0; opacity:0.35; transition:opacity 0.4s; font-size:clamp(12px,1.4vw,17px); }
+.dir-step.active { opacity:1; }
+.dir-step.passed { opacity:0.55; }
+.dir-num { width:24px; height:24px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; flex-shrink:0; font-family:var(--mono); border:2px solid currentColor; }
+.dir-step.human { color:var(--human); }
+.dir-step.ai { color:var(--ai); }
+.dir-name { font-weight:700; color:var(--text); display:block; }
+.dir-desc { color:var(--text-dim); font-size:0.85em; }
+/* Metaphor Labels */
+.meta-labels { position:absolute; right:clamp(8px,1.5vw,20px); bottom:clamp(60px,10vh,110px); display:flex; flex-direction:column; gap:clamp(8px,1vh,14px); z-index:10; }
+.meta-card { background:rgba(15,23,42,0.9); backdrop-filter:blur(10px); border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:clamp(10px,1.3vw,18px) clamp(14px,1.8vw,26px); font-size:clamp(15px,1.8vw,22px); opacity:0; transform:translateY(10px); transition:opacity 0.4s,transform 0.4s; white-space:nowrap; }
+.meta-card.show { opacity:1; transform:translateY(0); }
+.meta-maps { color:var(--route); font-weight:700; }
+.meta-arrow { color:var(--text-dim); margin:0 4px; }
+.meta-dev { font-weight:700; }
+.meta-card:nth-child(1) .meta-dev { color:var(--human); }
+.meta-card:nth-child(2) .meta-dev { color:var(--accent); }
+.meta-card:nth-child(3) .meta-dev { color:var(--ai); }
+/* Tagline */
+.s2-tagline { position:absolute; bottom:clamp(20px,3.5vh,40px); left:50%; transform:translateX(-50%) translateY(12px); font-size:clamp(20px,3vw,38px); font-weight:700; color:var(--accent); text-align:center; white-space:nowrap; opacity:0; transition:opacity 0.5s,transform 0.5s; z-index:10; }
+.s2-tagline.show { opacity:1; transform:translateX(-50%) translateY(0); }
+
+/* ═══ SLIDE 2b — Route Detail ═══ */
+#slide2b .map-bg { background: #242f3e; }
+.s2b-title { font-size:clamp(24px,4vw,50px); font-weight:900; text-align:center; margin-bottom:clamp(2px,0.5vh,6px); }
+.s2b-subtitle { font-size:clamp(14px,1.8vw,22px); color:var(--text-dim); text-align:center; margin-bottom:clamp(10px,1.8vh,20px); }
+.s2b-zone { display:flex; align-items:center; gap:clamp(8px,1vw,14px); width:100%; max-width:1200px; margin-bottom:clamp(4px,0.6vh,8px); }
+.s2b-zone-tag { font-weight:900; font-size:clamp(13px,1.5vw,18px); padding:clamp(3px,0.4vh,6px) clamp(10px,1.3vw,18px); border-radius:8px; white-space:nowrap; }
+.s2b-zone-tag.human { background:rgba(168,85,247,0.15); color:var(--human); }
+.s2b-zone-tag.ai { background:rgba(34,197,94,0.15); color:var(--ai); }
+.s2b-zone-line { flex:1; height:1px; background:rgba(255,255,255,0.06); }
+.s2b-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:clamp(8px,1.2vw,16px); width:100%; max-width:1200px; }
+.s2b-card { padding:clamp(12px,1.5vw,22px); border-radius:14px; display:flex; flex-direction:column; gap:clamp(3px,0.5vh,7px); opacity:0; transform:translateY(16px); transition:opacity 0.5s,transform 0.5s; }
+.s2b-card.show { opacity:1; transform:translateY(0); }
+.s2b-card.human-c { background:rgba(168,85,247,0.08); border:1.5px solid rgba(168,85,247,0.2); }
+.s2b-card.accent-c { background:rgba(56,189,248,0.08); border:1.5px solid rgba(56,189,248,0.2); }
+.s2b-card.ai-c { background:rgba(34,197,94,0.08); border:1.5px solid rgba(34,197,94,0.2); }
+.s2b-phase { font-family:var(--mono); font-size:clamp(11px,1.2vw,14px); color:var(--text-dim); }
+.s2b-name { font-weight:900; font-size:clamp(18px,2.5vw,30px); }
+.s2b-card.human-c .s2b-name { color:var(--human); }
+.s2b-card.accent-c .s2b-name { color:var(--accent); }
+.s2b-card.ai-c .s2b-name { color:var(--ai); }
+.s2b-quote { font-size:clamp(13px,1.5vw,18px); color:var(--text); font-weight:700; }
+.s2b-data { font-family:var(--mono); font-size:clamp(12px,1.3vw,16px); color:var(--accent); margin-top:clamp(1px,0.2vh,3px); }
+.s2b-handoff { display:flex; align-items:center; gap:clamp(10px,1.5vw,20px); padding:clamp(6px,1vh,14px) 0; width:100%; max-width:1200px; opacity:0; transition:opacity 0.6s; }
+.s2b-handoff.show { opacity:1; }
+.s2b-why { font-size:clamp(12px,1.3vw,16px); color:var(--text-dim); text-align:center; margin-top:clamp(2px,0.4vh,5px); width:100%; max-width:1200px; opacity:0.7; }
+
+/* ═══ SLIDE 2a — Why→Research→Decision ═══ */
+.s2a-cards { display:flex; gap:clamp(10px,1.5vw,20px); width:100%; max-width:1200px; margin-bottom:clamp(14px,2.5vh,24px); }
+.s2a-card { flex:1; padding:clamp(14px,1.8vw,24px); border-radius:14px; display:flex; flex-direction:column; gap:clamp(3px,0.5vh,6px); opacity:0; transform:translateY(16px); transition:opacity 0.5s,transform 0.5s; }
+.s2a-card.show { opacity:1; transform:translateY(0); }
+/* ═══ SLIDE 3 ═══ */
+.s3-title { font-size:clamp(26px,4.5vw,56px); font-weight:900; text-align:center; margin-bottom:clamp(6px,1vh,12px); }
+.s3-subtitle { font-size:clamp(17px,2.5vw,30px); color:var(--text-dim); text-align:center; margin-bottom:clamp(20px,3.5vh,40px); }
+.pipeline-map { width:100%; max-width:1200px; display:flex; flex-direction:column; gap:clamp(10px,1.8vh,20px); }
+.pipeline-lane { display:flex; align-items:stretch; }
+.lane-label { width:clamp(70px,11vw,120px); flex-shrink:0; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:clamp(17px,2.3vw,28px); border-radius:14px 0 0 14px; }
+.lane-label.human-l{background:rgba(168,85,247,0.15);color:var(--human)} .lane-label.ai-l{background:rgba(34,197,94,0.15);color:var(--ai)}
+.lane-phases { flex:1; display:flex; gap:clamp(6px,0.8vw,12px); padding:clamp(8px,1.2vh,16px); border-radius:0 14px 14px 0; }
+.lane-phases.human-bg{background:rgba(168,85,247,0.05);border:1px solid rgba(168,85,247,0.12);border-left:none} .lane-phases.ai-bg{background:rgba(34,197,94,0.05);border:1px solid rgba(34,197,94,0.12);border-left:none}
+.phase-card { flex:1; padding:clamp(15px,2.2vw,28px); border-radius:12px; display:flex; flex-direction:column; gap:5px; opacity:0; transform:translateY(15px); transition:opacity 0.5s,transform 0.5s; }
+.phase-card.show{opacity:1;transform:translateY(0)}
+.phase-card.human-c{background:rgba(168,85,247,0.1);border:1px solid rgba(168,85,247,0.2)} .phase-card.ai-c{background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.2)}
+.phase-num { font-family:var(--mono); font-size:clamp(13px,1.4vw,17px); color:var(--text-dim); }
+.phase-name { font-weight:900; font-size:clamp(20px,2.8vw,34px); }
+.phase-card.human-c .phase-name{color:var(--human)} .phase-card.ai-c .phase-name{color:var(--ai)}
+.phase-desc { font-size:clamp(15px,1.8vw,22px); color:var(--text-dim); line-height:1.4; }
+.phase-data { font-family:var(--mono); font-size:clamp(15px,1.7vw,22px); color:var(--accent); margin-top:2px; }
+.handoff-arrow { display:flex; align-items:center; justify-content:center; padding:clamp(4px,0.8vh,10px) 0; opacity:0; transition:opacity 0.6s 1.5s; }
+.handoff-arrow.show{opacity:1}
+.handoff-arrow svg { width:clamp(160px,26vw,300px); }
+
+/* ═══ SLIDE 4 ═══ */
+.s4-container { width:100%; max-width:1200px; display:flex; flex-direction:column; justify-content:center; gap:clamp(16px,2.8vh,32px); }
+.s4-title { font-size:clamp(30px,5vw,60px); font-weight:900; text-align:center; }
+.s4-badge { display:inline-flex; align-items:center; gap:6px; font-size:clamp(14px,1.6vw,18px); font-weight:700; color:var(--accent); background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.2); border-radius:20px; padding:4px 14px; margin:0 auto; }
+.s4-subtitle { font-size:clamp(16px,2.3vw,28px); color:var(--text-dim); text-align:center; margin-top:clamp(-8px,-1vh,-4px); }
+.guardrail-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:clamp(10px,1.5vw,20px); }
+@media(max-width:700px){.guardrail-grid{grid-template-columns:1fr}}
+.gr-card { background:var(--bg-card2); border:1px solid rgba(255,255,255,0.06); border-radius:16px; padding:clamp(16px,2vw,28px); display:flex; flex-direction:column; gap:clamp(6px,1vh,12px); opacity:0; transform:translateY(20px); transition:opacity 0.5s,transform 0.5s; }
+.gr-card.show{opacity:1;transform:translateY(0)}
+.gr-top { display:flex; align-items:center; gap:clamp(8px,1vw,14px); }
+.gr-icon { font-size:clamp(34px,4.5vw,54px); line-height:1; }
+.gr-maps { font-size:clamp(15px,1.8vw,22px); color:var(--route); font-weight:700; }
+.gr-dev { font-weight:900; font-size:clamp(18px,2.3vw,28px); }
+.gr-desc { font-size:clamp(14px,1.7vw,20px); color:var(--text-dim); line-height:1.5; }
+.gr-file { font-family:var(--mono); font-size:clamp(13px,1.4vw,17px); color:var(--accent); background:rgba(56,189,248,0.08); border-radius:6px; padding:2px 8px; display:inline-block; margin-top:2px; }
+.gr-code { font-family:var(--mono); font-size:clamp(13px,1.5vw,18px); background:rgba(0,0,0,0.3); border-radius:10px; padding:clamp(8px,1vh,14px) clamp(13px,1.5vw,20px); color:var(--accent); line-height:1.7; }
+.gr-cc-tag { display:inline-flex; align-items:center; gap:4px; font-size:clamp(12px,1.3vw,16px); font-weight:700; color:#d4a574; background:rgba(212,165,116,0.1); border:1px solid rgba(212,165,116,0.2); border-radius:4px; padding:2px 6px; margin-top:2px; }
+.s4-quote { text-align:center; font-size:clamp(20px,3.2vw,38px); font-weight:700; color:var(--accent); padding:clamp(14px,2vh,24px); border:1px solid rgba(56,189,248,0.2); border-radius:14px; background:rgba(56,189,248,0.05); opacity:0; transition:opacity 0.6s 1s; }
+.s4-quote.show{opacity:1}
+
+/* ═══ SLIDE 5 ═══ */
+.s5-container { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:clamp(12px,2vh,24px); text-align:center; width:100%; max-width:960px; }
+.s5-role { display:flex; align-items:center; gap:clamp(20px,3.2vw,40px); font-size:clamp(28px,4.8vw,58px); font-weight:900; }
+.s5-role .old{color:var(--text-dim);text-decoration:line-through;opacity:0.5} .s5-role .arrow{color:var(--accent)} .s5-role .new{color:var(--accent)}
+.s5-tomorrow { width:100%; display:flex; flex-direction:column; gap:clamp(6px,1vh,12px); }
+.s5-item { display:flex; align-items:center; gap:clamp(12px,2vw,24px); background:var(--bg-card2); border:1px solid rgba(255,255,255,0.06); border-radius:14px; padding:clamp(10px,1.5vw,20px); text-align:left; opacity:0; transform:translateX(-20px); transition:opacity 0.5s,transform 0.5s; }
+.s5-item.show{opacity:1;transform:translateX(0)}
+.s5-item-num { width:clamp(40px,5vw,56px); height:clamp(40px,5vw,56px); border-radius:50%; display:flex; align-items:center; justify-content:center; font-family:var(--mono); font-weight:700; font-size:clamp(18px,2.2vw,26px); flex-shrink:0; }
+.s5-item:nth-child(1) .s5-item-num{background:rgba(168,85,247,0.2);color:var(--human)} .s5-item:nth-child(2) .s5-item-num{background:rgba(56,189,248,0.2);color:var(--accent)} .s5-item:nth-child(3) .s5-item-num{background:rgba(34,197,94,0.2);color:var(--ai)}
+.s5-item-text { font-size:clamp(18px,2.5vw,30px); line-height:1.5; }
+.s5-item-text strong { color:var(--accent); }
+.s5-final { font-size:clamp(30px,5.5vw,64px); font-weight:900; color:var(--accent); opacity:0; transition:opacity 0.8s 1.5s; }
+.s5-final.show{opacity:1}
+.s5-author { font-size:clamp(16px,2vw,24px); color:var(--text-dim); }
+</style>
+</head>
+<body>
+
+<!-- ═══ SLIDE 1 ═══ -->
+<div class="slide active" id="slide1">
+  <div class="map-bg"></div>
+  <div class="content" style="display:flex;flex-direction:column;align-items:center;justify-content:center;">
+    <h1 class="s1-title" id="s1Title">人間は意図、AIは実装</h1>
+    <p class="s1-subtitle" id="s1Sub">要件を伝えるだけのAI駆動開発ワークフロー</p>
+    <div style="margin-top:clamp(8px,1vh,14px);display:flex;align-items:center;gap:clamp(10px,1.2vw,18px);font-size:clamp(17px,2vw,28px);color:var(--text-dim);">
+      <div style="height:1px;width:clamp(30px,4vw,60px);background:linear-gradient(90deg,transparent,rgba(255,255,255,0.2));"></div>
+      <span style="font-family:var(--mono);letter-spacing:0.04em;">Claude Code Meetup Japan #4</span>
+      <span style="font-family:var(--mono);color:var(--accent);">2026.04.10</span>
+      <div style="height:1px;width:clamp(30px,4vw,60px);background:linear-gradient(90deg,rgba(255,255,255,0.2),transparent);"></div>
+    </div>
+    <div class="s1-flow" id="s1Flow">
+      <div class="s1-flow-step">
+        <div class="s1-flow-icon">📍</div>
+        <div class="s1-flow-maps">目的地入力</div>
+        <div class="s1-flow-label">意図を伝える</div>
+        <div class="s1-flow-desc">何を作りたいかを定義</div>
+      </div>
+      <div class="s1-flow-arrow"><svg class="arrow-chevron" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.4"><path d="M9 6l6 6-6 6"/></svg></div>
+      <div class="s1-flow-step">
+        <div class="s1-flow-icon">🔍</div>
+        <div class="s1-flow-maps">周辺を検索</div>
+        <div class="s1-flow-label">AIがリサーチ</div>
+        <div class="s1-flow-desc">根拠付きの選択肢を提示</div>
+      </div>
+      <div class="s1-flow-arrow"><svg class="arrow-chevron" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.4"><path d="M9 6l6 6-6 6"/></svg></div>
+      <div class="s1-flow-step">
+        <div class="s1-flow-icon">🗺️</div>
+        <div class="s1-flow-maps">ルート計算</div>
+        <div class="s1-flow-label">AIが計画する</div>
+        <div class="s1-flow-desc">仕様・設計を自動生成</div>
+      </div>
+      <div class="s1-flow-arrow"><svg class="arrow-chevron" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.4"><path d="M9 6l6 6-6 6"/></svg></div>
+      <div class="s1-flow-step">
+        <div class="s1-flow-icon">🚗</div>
+        <div class="s1-flow-maps">ナビで到着</div>
+        <div class="s1-flow-label">AIが実装する</div>
+        <div class="s1-flow-desc">品質保証付きリリースOK</div>
+      </div>
+    </div>
+    <div style="margin-top:clamp(16px,3vh,32px);display:flex;align-items:center;gap:clamp(16px,2.5vw,32px);padding:clamp(12px,1.5vw,22px) clamp(24px,3.5vw,48px);border:1px solid rgba(255,255,255,0.08);border-radius:14px;background:rgba(30,41,59,0.4);backdrop-filter:blur(10px);">
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:2px;padding-right:clamp(14px,2vw,28px);border-right:1px solid rgba(255,255,255,0.08);">
+        <div style="font-size:clamp(17px,2.2vw,28px);font-weight:900;color:var(--text);letter-spacing:0.08em;">CyberAgent</div>
+        <div style="font-size:clamp(12px,1.4vw,18px);color:var(--text-dim);">AIオペレーション室</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:2px;">
+        <div style="font-size:clamp(17px,2.2vw,28px);font-weight:900;color:var(--text);">李 俊浩（じゅん）</div>
+        <div style="display:flex;align-items:center;gap:5px;font-size:clamp(13px,1.5vw,20px);color:var(--text-dim);">
+          <svg width="1.3em" height="1.3em" viewBox="0 0 24 24" fill="currentColor" style="opacity:0.6;"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+          <span style="font-family:var(--mono);">@buddypia</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 2 — SVG Map Simulation ═══ -->
+<div class="slide" id="slide2C">
+  <div class="map-bg">
+    <svg width="100%" height="100%" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" style="position:absolute;inset:0;">
+      <!-- Land fills — subtle area tones -->
+      <g opacity="0.04">
+        <rect x="0" y="0" width="1920" height="640" fill="#2a3a4e"/>
+        <rect x="0" y="720" width="1920" height="360" fill="#2e3e50"/>
+      </g>
+      <!-- City blocks -->
+      <g opacity="0.1" fill="#2a3548" stroke="#3a4a5e" stroke-width="0.8">
+        <!-- Row 1 -->
+        <rect x="30" y="30" width="110" height="80" rx="2"/>
+        <rect x="160" y="30" width="90" height="80" rx="2"/>
+        <rect x="30" y="130" width="110" height="60" rx="2"/>
+        <rect x="160" y="130" width="90" height="60" rx="2"/>
+        <rect x="300" y="30" width="100" height="80" rx="2"/>
+        <rect x="420" y="30" width="110" height="80" rx="2"/>
+        <rect x="300" y="130" width="100" height="60" rx="2"/>
+        <rect x="420" y="130" width="110" height="60" rx="2"/>
+        <rect x="580" y="30" width="80" height="80" rx="2"/>
+        <rect x="680" y="30" width="70" height="80" rx="2"/>
+        <rect x="580" y="130" width="80" height="60" rx="2"/>
+        <rect x="680" y="130" width="70" height="60" rx="2"/>
+        <!-- Row 2 -->
+        <rect x="30" y="230" width="110" height="100" rx="2"/>
+        <rect x="160" y="230" width="90" height="100" rx="2"/>
+        <rect x="300" y="230" width="100" height="100" rx="2"/>
+        <rect x="420" y="230" width="110" height="100" rx="2"/>
+        <rect x="580" y="230" width="80" height="100" rx="2"/>
+        <rect x="680" y="230" width="70" height="100" rx="2"/>
+        <!-- Row 3 -->
+        <rect x="30" y="370" width="110" height="90" rx="2"/>
+        <rect x="160" y="370" width="90" height="90" rx="2"/>
+        <rect x="300" y="370" width="100" height="90" rx="2"/>
+        <rect x="420" y="370" width="110" height="90" rx="2"/>
+        <rect x="580" y="370" width="80" height="90" rx="2"/>
+        <rect x="680" y="370" width="70" height="90" rx="2"/>
+        <!-- Row 4 -->
+        <rect x="30" y="500" width="110" height="80" rx="2"/>
+        <rect x="160" y="500" width="90" height="80" rx="2"/>
+        <rect x="300" y="500" width="100" height="80" rx="2"/>
+        <rect x="420" y="500" width="110" height="80" rx="2"/>
+        <rect x="580" y="500" width="80" height="80" rx="2"/>
+        <rect x="680" y="500" width="70" height="80" rx="2"/>
+        <!-- Right half top -->
+        <rect x="820" y="30" width="90" height="80" rx="2"/>
+        <rect x="930" y="30" width="100" height="80" rx="2"/>
+        <rect x="1060" y="30" width="80" height="80" rx="2"/>
+        <rect x="1160" y="30" width="100" height="80" rx="2"/>
+        <rect x="1310" y="30" width="90" height="80" rx="2"/>
+        <rect x="1420" y="30" width="70" height="80" rx="2"/>
+        <rect x="1540" y="30" width="100" height="80" rx="2"/>
+        <rect x="1660" y="30" width="80" height="80" rx="2"/>
+        <rect x="1800" y="30" width="100" height="80" rx="2"/>
+        <!-- Right half row 2 -->
+        <rect x="820" y="130" width="90" height="60" rx="2"/>
+        <rect x="930" y="130" width="100" height="60" rx="2"/>
+        <rect x="1060" y="130" width="80" height="60" rx="2"/>
+        <rect x="1160" y="130" width="100" height="60" rx="2"/>
+        <rect x="1310" y="130" width="90" height="60" rx="2"/>
+        <rect x="1420" y="130" width="70" height="60" rx="2"/>
+        <rect x="1540" y="130" width="100" height="60" rx="2"/>
+        <rect x="1660" y="130" width="80" height="60" rx="2"/>
+        <rect x="1800" y="130" width="100" height="60" rx="2"/>
+        <!-- Right half row 3 -->
+        <rect x="820" y="230" width="90" height="100" rx="2"/>
+        <rect x="930" y="230" width="100" height="100" rx="2"/>
+        <rect x="1060" y="230" width="80" height="100" rx="2"/>
+        <rect x="1160" y="230" width="100" height="100" rx="2"/>
+        <rect x="1310" y="230" width="90" height="100" rx="2"/>
+        <rect x="1420" y="230" width="70" height="100" rx="2"/>
+        <rect x="1540" y="230" width="100" height="100" rx="2"/>
+        <rect x="1660" y="230" width="80" height="100" rx="2"/>
+        <rect x="1800" y="230" width="100" height="100" rx="2"/>
+        <!-- Right half row 4 -->
+        <rect x="820" y="370" width="90" height="90" rx="2"/>
+        <rect x="930" y="370" width="100" height="90" rx="2"/>
+        <rect x="1060" y="370" width="80" height="90" rx="2"/>
+        <rect x="1160" y="370" width="100" height="90" rx="2"/>
+        <rect x="1310" y="370" width="90" height="90" rx="2"/>
+        <rect x="1420" y="370" width="70" height="90" rx="2"/>
+        <rect x="1540" y="370" width="100" height="90" rx="2"/>
+        <rect x="1660" y="370" width="80" height="90" rx="2"/>
+        <rect x="1800" y="370" width="100" height="90" rx="2"/>
+        <!-- Right half row 5 -->
+        <rect x="820" y="500" width="90" height="80" rx="2"/>
+        <rect x="930" y="500" width="100" height="80" rx="2"/>
+        <rect x="1060" y="500" width="80" height="80" rx="2"/>
+        <rect x="1160" y="500" width="100" height="80" rx="2"/>
+        <rect x="1310" y="500" width="90" height="80" rx="2"/>
+        <rect x="1420" y="500" width="70" height="80" rx="2"/>
+        <rect x="1540" y="500" width="100" height="80" rx="2"/>
+        <rect x="1660" y="500" width="80" height="80" rx="2"/>
+        <rect x="1800" y="500" width="100" height="80" rx="2"/>
+        <!-- Below river blocks (sparser) -->
+        <rect x="30" y="740" width="110" height="90" rx="2"/>
+        <rect x="160" y="740" width="90" height="90" rx="2"/>
+        <rect x="300" y="740" width="100" height="90" rx="2"/>
+        <rect x="420" y="740" width="110" height="90" rx="2"/>
+        <rect x="580" y="740" width="150" height="90" rx="2"/>
+        <rect x="820" y="740" width="90" height="90" rx="2"/>
+        <rect x="930" y="740" width="100" height="90" rx="2"/>
+        <rect x="1060" y="740" width="200" height="90" rx="2"/>
+        <rect x="1310" y="740" width="180" height="90" rx="2"/>
+        <rect x="1540" y="740" width="100" height="90" rx="2"/>
+        <rect x="1660" y="740" width="240" height="90" rx="2"/>
+        <rect x="30" y="870" width="220" height="80" rx="2"/>
+        <rect x="300" y="870" width="230" height="80" rx="2"/>
+        <rect x="580" y="870" width="150" height="80" rx="2"/>
+        <rect x="820" y="870" width="210" height="80" rx="2"/>
+        <rect x="1060" y="870" width="200" height="80" rx="2"/>
+        <rect x="1310" y="870" width="180" height="80" rx="2"/>
+        <rect x="1540" y="870" width="360" height="80" rx="2"/>
+        <rect x="30" y="990" width="220" height="70" rx="2"/>
+        <rect x="300" y="990" width="230" height="70" rx="2"/>
+        <rect x="580" y="990" width="150" height="70" rx="2"/>
+        <rect x="820" y="990" width="210" height="70" rx="2"/>
+        <rect x="1060" y="990" width="200" height="70" rx="2"/>
+        <rect x="1310" y="990" width="180" height="70" rx="2"/>
+        <rect x="1540" y="990" width="360" height="70" rx="2"/>
+      </g>
+      <!-- Parks / green areas -->
+      <g opacity="0.1">
+        <rect x="1070" y="250" width="160" height="70" rx="8" fill="#2d6a4f"/>
+        <rect x="340" y="240" width="90" height="90" rx="10" fill="#2d6a4f"/>
+        <rect x="1550" y="740" width="80" height="90" rx="6" fill="#2d6a4f"/>
+        <ellipse cx="180" cy="810" rx="60" ry="40" fill="#2d6a4f"/>
+      </g>
+      <!-- Tertiary roads (finest grid) -->
+      <g stroke="#333f4e" stroke-width="1" stroke-linecap="round" opacity="0.12">
+        <!-- Horizontal -->
+        <line x1="0" y1="120" x2="770" y2="120"/>
+        <line x1="800" y1="120" x2="1920" y2="120"/>
+        <line x1="0" y1="350" x2="550" y2="350"/>
+        <line x1="580" y1="350" x2="1920" y2="350"/>
+        <line x1="0" y1="490" x2="1920" y2="490"/>
+        <line x1="0" y1="850" x2="1920" y2="850"/>
+        <line x1="0" y1="970" x2="1920" y2="970"/>
+        <!-- Vertical -->
+        <line x1="150" y1="0" x2="150" y2="620"/>
+        <line x1="150" y1="720" x2="150" y2="1080"/>
+        <line x1="410" y1="0" x2="410" y2="620"/>
+        <line x1="410" y1="720" x2="410" y2="1080"/>
+        <line x1="670" y1="0" x2="670" y2="620"/>
+        <line x1="670" y1="720" x2="670" y2="1080"/>
+        <line x1="920" y1="0" x2="920" y2="620"/>
+        <line x1="920" y1="720" x2="920" y2="1080"/>
+        <line x1="1150" y1="0" x2="1150" y2="620"/>
+        <line x1="1150" y1="720" x2="1150" y2="1080"/>
+        <line x1="1400" y1="0" x2="1400" y2="620"/>
+        <line x1="1400" y1="720" x2="1400" y2="1080"/>
+        <line x1="1650" y1="0" x2="1650" y2="620"/>
+        <line x1="1650" y1="720" x2="1650" y2="1080"/>
+      </g>
+      <!-- Secondary roads -->
+      <g stroke="#3a4d5e" stroke-width="2.5" stroke-linecap="round" opacity="0.2">
+        <!-- Horizontal -->
+        <line x1="0" y1="210" x2="1920" y2="210"/>
+        <line x1="0" y1="470" x2="1920" y2="470"/>
+        <line x1="0" y1="600" x2="1920" y2="600"/>
+        <line x1="0" y1="960" x2="1920" y2="960"/>
+        <!-- Vertical -->
+        <line x1="550" y1="0" x2="550" y2="620"/>
+        <line x1="550" y1="720" x2="550" y2="1080"/>
+        <line x1="1050" y1="0" x2="1050" y2="620"/>
+        <line x1="1050" y1="720" x2="1050" y2="1080"/>
+        <line x1="1500" y1="0" x2="1500" y2="620"/>
+        <line x1="1500" y1="720" x2="1500" y2="1080"/>
+        <line x1="1790" y1="0" x2="1790" y2="620"/>
+        <line x1="1790" y1="720" x2="1790" y2="1080"/>
+      </g>
+      <!-- Major roads (wider, brighter) -->
+      <g stroke="#4a5d70" stroke-linecap="round">
+        <!-- Horizontal arterials -->
+        <line x1="0" y1="30" x2="1920" y2="30" stroke-width="4" opacity="0.3"/>
+        <line x1="0" y1="340" x2="1920" y2="340" stroke-width="5" opacity="0.35"/>
+        <line x1="0" y1="730" x2="1920" y2="730" stroke-width="4" opacity="0.3"/>
+        <!-- Vertical arterials -->
+        <line x1="270" y1="0" x2="270" y2="620" stroke-width="5" opacity="0.35"/>
+        <line x1="270" y1="720" x2="270" y2="1080" stroke-width="5" opacity="0.35"/>
+        <line x1="770" y1="0" x2="770" y2="620" stroke-width="5" opacity="0.35"/>
+        <line x1="770" y1="720" x2="770" y2="1080" stroke-width="5" opacity="0.35"/>
+        <line x1="1290" y1="0" x2="1290" y2="620" stroke-width="5" opacity="0.35"/>
+        <line x1="1290" y1="720" x2="1290" y2="1080" stroke-width="5" opacity="0.35"/>
+      </g>
+      <!-- Diagonal road (adds organic feel) -->
+      <line x1="1200" y1="0" x2="1920" y2="580" stroke="#4a5d70" stroke-width="3" opacity="0.18" stroke-linecap="round"/>
+      <line x1="0" y1="400" x2="350" y2="620" stroke="#3a4d5e" stroke-width="2" opacity="0.12" stroke-linecap="round"/>
+      <!-- River (main) -->
+      <path d="M -20,670 C 100,650 180,700 320,685 S 500,630 650,655 S 830,710 1000,680 S 1180,620 1350,650 S 1530,700 1680,670 S 1820,640 1940,650"
+            fill="none" stroke="#1a3040" stroke-width="50" opacity="0.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M -20,670 C 100,650 180,700 320,685 S 500,630 650,655 S 830,710 1000,680 S 1180,620 1350,650 S 1530,700 1680,670 S 1820,640 1940,650"
+            fill="none" stroke="#15304a" stroke-width="38" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M -20,670 C 100,650 180,700 320,685 S 500,630 650,655 S 830,710 1000,680 S 1180,620 1350,650 S 1530,700 1680,670 S 1820,640 1940,650"
+            fill="none" stroke="#1b4060" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- River highlight -->
+      <path d="M -20,670 C 100,650 180,700 320,685 S 500,630 650,655 S 830,710 1000,680 S 1180,620 1350,650 S 1530,700 1680,670 S 1820,640 1940,650"
+            fill="none" stroke="#2196F3" stroke-width="1.5" opacity="0.1" stroke-linecap="round"/>
+      <!-- Tributary (flowing north) -->
+      <path d="M 650,655 C 660,600 670,530 665,440 S 650,320 660,220 S 675,120 680,0"
+            fill="none" stroke="#15304a" stroke-width="14" opacity="0.7" stroke-linecap="round"/>
+      <path d="M 650,655 C 660,600 670,530 665,440 S 650,320 660,220 S 675,120 680,0"
+            fill="none" stroke="#1b4060" stroke-width="9" stroke-linecap="round"/>
+      <path d="M 650,655 C 660,600 670,530 665,440 S 650,320 660,220 S 675,120 680,0"
+            fill="none" stroke="#2196F3" stroke-width="0.8" opacity="0.08" stroke-linecap="round"/>
+      <!-- Bridges over river -->
+      <g stroke="#4a5d70" stroke-width="6" opacity="0.45" stroke-linecap="round">
+        <line x1="258" y1="688" x2="282" y2="688"/>
+        <line x1="545" y1="642" x2="558" y2="642"/>
+        <line x1="758" y1="668" x2="782" y2="668"/>
+        <line x1="1040" y1="678" x2="1060" y2="678"/>
+        <line x1="1278" y1="638" x2="1302" y2="638"/>
+        <line x1="1490" y1="664" x2="1510" y2="664"/>
+        <line x1="1778" y1="656" x2="1802" y2="656"/>
+      </g>
+      <!-- Bridge over tributary -->
+      <g stroke="#4a5d70" stroke-width="5" opacity="0.35" stroke-linecap="round">
+        <line x1="655" y1="335" x2="672" y2="335"/>
+        <line x1="660" y1="125" x2="677" y2="125"/>
+      </g>
+    </svg>
+  </div>
+  <div class="content"><div class="s2-box">
+    <!-- Search Bar -->
+    <div class="search-bar" id="searchBarC">
+      <svg class="search-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+      <div class="search-text"><span id="searchTextC"></span><span class="search-cursor" id="searchCursorC"></span></div>
+    </div>
+    <!-- Spinner -->
+    <div class="s2-calc" id="s2CalcC"><div class="s2-spinner"></div><div class="s2-calc-text">ルートを計算中...</div></div>
+    <!-- Map -->
+    <svg class="map-svg" viewBox="0 0 1200 650" preserveAspectRatio="xMidYMid meet" id="mapSvgC">
+      <path class="route-bg" id="routeBgC" d="M 80,575 C 150,520 220,470 290,430 S 400,365 500,325 S 610,275 710,225 S 830,155 930,105 S 1030,60 1110,30"/>
+      <path class="route-line" id="routeLineC" d="M 80,575 C 150,520 220,470 290,430 S 400,365 500,325 S 610,275 710,225 S 830,155 930,105 S 1030,60 1110,30"/>
+
+      <!-- wp0: Why — 👤人間 -->
+      <g class="wp" id="wp0C">
+        <circle cx="88" cy="567" r="14" fill="#a855f7" opacity="0.25"/><circle class="wp-ring" cx="88" cy="567" r="9" fill="#a855f7"/>
+        <foreignObject x="1" y="481" width="180" height="80">
+          <div xmlns="http://www.w3.org/1999/xhtml" style="background:rgba(22,16,42,0.93);border:1.5px solid rgba(168,85,247,0.4);border-radius:12px;padding:4px 8px;font-family:'Noto Sans JP',sans-serif;display:flex;flex-direction:column;gap:1px;">
+            <div style="font-family:'JetBrains Mono',monospace;font-size:9px;color:#a855f7;">👤 PHASE 1</div>
+            <div style="font-weight:900;font-size:14px;color:#a855f7;">Why</div>
+            <div style="font-size:10px;color:#e2e8f0;font-weight:700;">「知見が属人化してる」</div>
+            <div style="font-family:'JetBrains Mono',monospace;font-size:9px;color:#a855f7;">課題を言語化</div>
+          </div>
+        </foreignObject>
+      </g>
+      <!-- wp1: Research — 🤖AI -->
+      <g class="wp" id="wp1C">
+        <circle cx="304" cy="416" r="14" fill="#22c55e" opacity="0.25"/><circle class="wp-ring" cx="304" cy="416" r="9" fill="#22c55e"/>
+        <foreignObject x="216" y="432" width="180" height="80">
+          <div xmlns="http://www.w3.org/1999/xhtml" style="background:rgba(14,28,20,0.93);border:1.5px solid rgba(34,197,94,0.4);border-radius:12px;padding:4px 8px;font-family:'Noto Sans JP',sans-serif;display:flex;flex-direction:column;gap:1px;">
+            <div style="font-family:'JetBrains Mono',monospace;font-size:9px;color:#22c55e;">🤖 PHASE 2</div>
+            <div style="font-weight:900;font-size:14px;color:#22c55e;">Research</div>
+            <div style="font-size:10px;color:#e2e8f0;font-weight:700;">「競合調査・データに基づき提案」</div>
+            <div style="font-family:'JetBrains Mono',monospace;font-size:9px;color:#22c55e;">既存解の限界を調査</div>
+          </div>
+        </foreignObject>
+      </g>
+      <!-- wp2: Decision — 👤人間 (-10px left) -->
+      <g class="wp" id="wp2C">
+        <circle cx="496" cy="319" r="14" fill="#a855f7" opacity="0.25"/><circle class="wp-ring" cx="496" cy="319" r="9" fill="#a855f7"/>
+        <foreignObject x="409" y="334" width="180" height="80">
+          <div xmlns="http://www.w3.org/1999/xhtml" style="background:rgba(22,16,42,0.93);border:1.5px solid rgba(168,85,247,0.4);border-radius:12px;padding:4px 8px;font-family:'Noto Sans JP',sans-serif;display:flex;flex-direction:column;gap:1px;">
+            <div style="font-family:'JetBrains Mono',monospace;font-size:9px;color:#a855f7;">👤 PHASE 3</div>
+            <div style="font-weight:900;font-size:14px;color:#a855f7;">Decision</div>
+            <div style="font-size:10px;color:#e2e8f0;font-weight:700;">「これで行こう、GO」</div>
+            <div style="font-family:'JetBrains Mono',monospace;font-size:9px;color:#a855f7;">承認・意思決定</div>
+          </div>
+        </foreignObject>
+      </g>
+      <!-- wp3: Spec — 🤖AI (-10px left) -->
+      <g class="wp" id="wp3C">
+        <circle cx="703" cy="222" r="14" fill="#22c55e" opacity="0.25"/><circle class="wp-ring" cx="703" cy="222" r="9" fill="#22c55e"/>
+        <foreignObject x="611" y="240" width="196" height="80">
+          <div xmlns="http://www.w3.org/1999/xhtml" style="background:rgba(14,28,20,0.93);border:1.5px solid rgba(34,197,94,0.4);border-radius:12px;padding:4px 8px;font-family:'Noto Sans JP',sans-serif;display:flex;flex-direction:column;gap:1px;">
+            <div style="font-family:'JetBrains Mono',monospace;font-size:9px;color:#22c55e;">🤖 PHASE 4</div>
+            <div style="font-weight:900;font-size:14px;color:#22c55e;">Spec(SSOT)</div>
+            <div style="font-size:10px;color:#e2e8f0;font-weight:700;">仕様書・API・DB定義・認可ルール</div>
+            <div style="font-family:'JetBrains Mono',monospace;font-size:9px;color:#22c55e;">仕様を自動生成</div>
+          </div>
+        </foreignObject>
+      </g>
+      <!-- wp4: Implement — 🤖AI (card BELOW, -10px left) -->
+      <g class="wp" id="wp4C">
+        <circle cx="920" cy="105" r="14" fill="#22c55e" opacity="0.25"/><circle class="wp-ring" cx="920" cy="105" r="9" fill="#22c55e"/>
+        <foreignObject x="815" y="128" width="190" height="80">
+          <div xmlns="http://www.w3.org/1999/xhtml" style="background:rgba(14,28,20,0.93);border:1.5px solid rgba(34,197,94,0.4);border-radius:12px;padding:4px 8px;font-family:'Noto Sans JP',sans-serif;display:flex;flex-direction:column;gap:1px;">
+            <div style="font-family:'JetBrains Mono',monospace;font-size:9px;color:#22c55e;">🤖 PHASE 5</div>
+            <div style="font-weight:900;font-size:14px;color:#22c55e;">Implement</div>
+            <div style="font-size:10px;color:#e2e8f0;font-weight:700;">API・UI・テスト・スキーマ</div>
+            <div style="font-family:'JetBrains Mono',monospace;font-size:9px;color:#22c55e;">コードを自律実装</div>
+          </div>
+        </foreignObject>
+      </g>
+      <!-- wp5: Ship — 🤖AI -->
+      <g class="wp" id="wp5C">
+        <circle cx="1110" cy="30" r="18" fill="#22c55e" opacity="0.25"/><circle class="wp-ring" cx="1110" cy="30" r="11" fill="#22c55e"/>
+        <foreignObject x="1016" y="52" width="178" height="80">
+          <div xmlns="http://www.w3.org/1999/xhtml" style="background:rgba(14,28,20,0.93);border:1.5px solid rgba(34,197,94,0.4);border-radius:12px;padding:4px 8px;font-family:'Noto Sans JP',sans-serif;display:flex;flex-direction:column;gap:1px;">
+            <div style="font-family:'JetBrains Mono',monospace;font-size:9px;color:#22c55e;">🤖 PHASE 6</div>
+            <div style="font-weight:900;font-size:14px;color:#22c55e;">Ship</div>
+            <div style="font-size:10px;color:#e2e8f0;font-weight:700;">lint→型→テスト→ビルド</div>
+            <div style="font-family:'JetBrains Mono',monospace;font-size:9px;color:#22c55e;">品質ゲート通過→デプロイ</div>
+          </div>
+        </foreignObject>
+      </g>
+      <g class="wp" id="wpStartC"><rect x="4" y="587" width="152" height="26" rx="8" fill="var(--human)" opacity="0.9"/><text x="80" y="604" fill="#fff" font-size="12" font-weight="700" text-anchor="middle" font-family="var(--font)">📍 出発: 課題発見</text></g>
+      <g class="wp" id="wpGoalC"><rect x="1024" y="128" width="156" height="26" rx="8" fill="var(--ai)" opacity="0.9"/><text x="1102" y="145" fill="#fff" font-size="12" font-weight="700" text-anchor="middle" font-family="var(--font)">🏁 到着: リリース準備完了</text></g>
+      <g class="marker" id="markerC">
+        <circle id="mkPulseC" r="14" fill="#a855f7" opacity="0.25"><animate attributeName="r" values="14;22;14" dur="2s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.25;0.08;0.25" dur="2s" repeatCount="indefinite"/></circle>
+        <circle id="mkDotC" r="8" fill="#a855f7"/><circle r="3.5" fill="#fff"/>
+      </g>
+    </svg>
+    <!-- Direction Panel -->
+    <div class="dir-panel" id="dirPanelC">
+      <div class="dir-hdr">ルート案内</div>
+      <div class="dir-title">開発パイプライン</div>
+      <div style="display:flex;align-items:center;gap:6px;font-size:clamp(12px,1.3vw,16px);color:var(--text-dim);margin:clamp(6px,1vh,10px) 0 clamp(8px,1.2vh,14px);">
+        <span>人間が<span style="color:#a855f7;font-weight:700;">目的地</span>を決め、AIが<span style="color:#22c55e;font-weight:700;">ナビ</span>する</span>
+      </div>
+      <div style="border-top:1px solid rgba(255,255,255,0.06);padding-top:clamp(8px,1.2vh,14px);display:flex;flex-direction:column;gap:clamp(6px,1vh,10px);">
+        <div style="font-size:clamp(13px,1.4vw,17px);color:var(--text);">全 <span style="font-family:var(--mono);font-weight:700;color:var(--accent);">6</span> フェーズ</div>
+        <div style="display:flex;align-items:center;gap:8px;font-size:clamp(12px,1.3vw,16px);">
+          <span style="color:var(--human);font-weight:700;">👤 人間</span>
+          <span style="font-family:var(--mono);color:var(--text);">2回</span>
+          <span style="color:var(--text-dim);font-size:0.85em;">意図・判断</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;font-size:clamp(12px,1.3vw,16px);">
+          <span style="color:var(--ai);font-weight:700;">🤖 AI</span>
+          <span style="font-family:var(--mono);color:var(--text);">4回</span>
+          <span style="color:var(--text-dim);font-size:0.85em;">調査・設計・実装・出荷</span>
+        </div>
+      </div>
+      <div style="border-top:1px solid rgba(255,255,255,0.06);margin-top:clamp(8px,1.2vh,14px);padding-top:clamp(6px,1vh,10px);font-size:clamp(11px,1.2vw,15px);color:var(--text-dim);">
+        <span style="color:var(--accent);font-weight:700;">ハンドオフ</span> Phase 3 → 4<br>
+        <span style="font-size:0.9em;opacity:0.7;">意図を決めたら、あとはAIが走る</span>
+      </div>
+    </div>
+    <!-- Metaphor Card -->
+    <div class="meta-labels">
+      <div class="meta-card" id="ml0C" style="background:rgba(15,23,42,0.92);backdrop-filter:blur(12px);border:1.5px solid rgba(255,255,255,0.08);border-radius:16px;padding:clamp(22px,3vw,40px);display:flex;flex-direction:column;gap:clamp(14px,1.8vh,22px);">
+        <div style="font-size:clamp(22px,2.8vw,36px);font-weight:900;color:var(--text);text-align:center;">Google Mapsと同じ体験で、AI駆動開発</div>
+        <div style="width:100%;height:1px;background:linear-gradient(90deg,transparent,rgba(56,189,248,0.3),transparent);"></div>
+        <div style="display:flex;flex-direction:column;gap:clamp(12px,1.5vh,18px);">
+          <div style="display:flex;align-items:center;gap:clamp(10px,1.2vw,16px);font-size:clamp(18px,2.2vw,28px);">
+            <span style="color:var(--route);font-weight:700;min-width:clamp(140px,16vw,210px);">📍 目的地入力</span>
+            <span style="color:var(--accent);">=</span>
+            <span style="font-weight:700;color:var(--human);">意図を定義する</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:clamp(10px,1.2vw,16px);font-size:clamp(18px,2.2vw,28px);">
+            <span style="color:var(--route);font-weight:700;min-width:clamp(140px,16vw,210px);">🗺️ ルート計算</span>
+            <span style="color:var(--accent);">=</span>
+            <span style="font-weight:700;color:var(--accent);">AIが計画する</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:clamp(10px,1.2vw,16px);font-size:clamp(18px,2.2vw,28px);">
+            <span style="color:var(--route);font-weight:700;min-width:clamp(140px,16vw,210px);">🚗 ナビ走行</span>
+            <span style="color:var(--accent);">=</span>
+            <span style="font-weight:700;color:var(--ai);">AIが自律実行</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- Tagline -->
+    <div class="s2-tagline" id="s2TagC">目的地を伝えるだけで、最適ルートで本番に到着する</div>
+  </div></div>
+</div>
+
+<!-- ═══ SLIDE 2a — Why→Research→Decision ═══ -->
+<div class="slide" id="slide2a">
+  <div class="map-bg"></div>
+  <div class="content" style="display:flex;flex-direction:column;align-items:center;justify-content:center;">
+    <h2 style="font-size:clamp(26px,4.5vw,56px);font-weight:900;text-align:center;margin-bottom:clamp(2px,0.5vh,6px);">
+      <span style="color:var(--accent)">AIが調べ</span>、<span style="color:var(--human)">人間が決める</span>
+    </h2>
+    <p style="font-size:clamp(15px,2vw,24px);color:var(--text-dim);text-align:center;margin-bottom:clamp(14px,2.5vh,28px);">
+      根拠付きの選択肢が自動で届く、人間は選ぶだけ
+    </p>
+
+    <!-- 3 Phase Cards -->
+    <div class="s2a-cards">
+      <!-- Why -->
+      <div class="s2a-card" id="s2ac0" style="background:rgba(168,85,247,0.12);border:2.5px solid rgba(168,85,247,0.5);box-shadow:0 0 24px rgba(168,85,247,0.15),0 0 60px rgba(168,85,247,0.06);position:relative;">
+        <div style="position:absolute;top:clamp(-14px,-1.5vh,-10px);right:clamp(10px,1.5vw,18px);background:var(--human);color:#fff;font-size:clamp(10px,1.1vw,13px);font-weight:700;padding:2px 10px;border-radius:10px;">最重要</div>
+        <div style="font-size:clamp(22px,2.8vw,32px);">📍</div>
+        <div style="font-weight:900;font-size:clamp(20px,2.8vw,34px);color:var(--human);">Why</div>
+        <div style="font-size:clamp(13px,1.5vw,18px);color:var(--human);font-weight:700;">人間が課題を定義</div>
+        <div style="font-size:clamp(12px,1.3vw,17px);color:var(--text-dim);line-height:1.7;margin-top:4px;">
+          <div style="margin-bottom:5px;font-weight:700;color:var(--text);">人間だけが知っていること</div>
+          <div style="margin-bottom:2px;">なぜ作るのか</div>
+          <div style="margin-bottom:2px;">誰のどんな課題か</div>
+          <div>何ができたら成功か</div>
+        </div>
+        <div style="margin-top:auto;font-family:var(--mono);font-size:clamp(11px,1.2vw,15px);color:#fff;background:var(--human);border-radius:8px;padding:6px 10px;text-align:center;">
+          👤 AIは「なぜ」を答えられない
+        </div>
+      </div>
+
+      <!-- Research -->
+      <div class="s2a-card" id="s2ac1" style="background:rgba(56,189,248,0.08);border:1.5px solid rgba(56,189,248,0.25);">
+        <div style="font-size:clamp(22px,2.8vw,32px);">🔍</div>
+        <div style="font-weight:900;font-size:clamp(20px,2.8vw,34px);color:var(--accent);">Research</div>
+        <div style="font-size:clamp(13px,1.5vw,18px);color:var(--accent);font-weight:700;">AIが並列リサーチ</div>
+        <div style="font-size:clamp(12px,1.3vw,17px);color:var(--text-dim);line-height:1.7;margin-top:4px;">
+          <div style="margin-bottom:5px;">
+            <strong style="color:var(--text);">競合分析</strong><br>
+            6社比較 → 空白地帯を発見
+          </div>
+          <div style="margin-bottom:5px;">
+            <strong style="color:var(--text);">機能Discovery</strong><br>
+            RICEスコア → MVP選定
+          </div>
+          <div>
+            <strong style="color:var(--text);">アーキテクチャ探索</strong><br>
+            GCP vs AWS / DynamoDB vs Aurora<br>
+            選択肢と比較表をAIが生成
+          </div>
+        </div>
+        <div style="margin-top:auto;font-family:var(--mono);font-size:clamp(11px,1.2vw,15px);color:var(--accent);background:rgba(56,189,248,0.1);border-radius:8px;padding:6px 10px;text-align:center;">
+          🤖 根拠付き選択肢を自動生成
+        </div>
+      </div>
+
+      <!-- Decision -->
+      <div class="s2a-card" id="s2ac2" style="background:rgba(168,85,247,0.08);border:1.5px solid rgba(168,85,247,0.25);">
+        <div style="font-size:clamp(22px,2.8vw,32px);">⚡</div>
+        <div style="font-weight:900;font-size:clamp(20px,2.8vw,34px);color:var(--human);">Decision</div>
+        <div style="font-size:clamp(13px,1.5vw,18px);color:var(--human);font-weight:700;">「GO」か「やり直し」だけ</div>
+        <div style="font-size:clamp(12px,1.3vw,17px);color:var(--text-dim);line-height:1.7;margin-top:4px;">
+          <div style="margin-bottom:5px;">
+            <strong style="color:var(--text);">AIが選択肢を並べる</strong><br>
+            比較表・コスト試算・リスク分析
+          </div>
+          <div style="margin-bottom:5px;">
+            <strong style="color:var(--text);">人間は選ぶだけ</strong><br>
+            「GO」→ 次へ進む<br>
+            「ダメ」→ AIが再探索
+          </div>
+          <div>
+            <strong style="color:var(--text);">人間が最終意思決定</strong><br>
+            リサーチ結果を見て判断する
+          </div>
+        </div>
+        <div style="margin-top:auto;font-family:var(--mono);font-size:clamp(11px,1.2vw,15px);color:var(--human);background:rgba(168,85,247,0.1);border-radius:8px;padding:6px 10px;text-align:center;">
+          👤 リサーチ結果で最終判断
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom insight -->
+    <div id="s2aQuote" style="margin-top:clamp(16px,2.5vh,28px);font-size:clamp(16px,2.2vw,28px);font-weight:700;color:var(--accent);padding:clamp(10px,1.5vh,18px) clamp(20px,3vw,36px);border:1px solid rgba(56,189,248,0.2);border-radius:12px;background:rgba(56,189,248,0.05);text-align:center;max-width:1000px;opacity:0;transition:opacity 0.6s;">
+      選択肢を出す→試す→絞る、このループがAIの仕事
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 4 — SSOT ═══ -->
+<div class="slide" id="slide4">
+  <div class="map-bg"></div>
+  <div class="content" style="display:flex;flex-direction:column;align-items:center;justify-content:center;">
+    <h2 style="font-size:clamp(26px,4.5vw,56px);font-weight:900;text-align:center;">
+      3つのファイルが<span style="color:var(--accent)">すべての源泉</span>
+    </h2>
+    <p style="font-size:clamp(14px,1.8vw,22px);color:var(--text-dim);text-align:center;margin-top:clamp(4px,0.5vh,8px);margin-bottom:clamp(6px,1vh,12px);">
+      すべての成果物はここから派生する
+    </p>
+
+    <!-- Flow: 人間の課題 → PRD → SPEC → CONTEXT -->
+    <div style="display:flex;align-items:center;justify-content:center;gap:clamp(6px,1vw,14px);margin-bottom:clamp(14px,2.5vh,28px);font-weight:700;">
+      <span style="color:var(--text-dim);font-size:clamp(12px,1.4vw,17px);">👤 課題定義</span>
+      <span style="color:var(--text-dim);font-size:clamp(18px,2.5vw,30px);">→</span>
+      <span style="color:var(--human);font-size:clamp(16px,2.2vw,28px);">PRD</span>
+      <span style="color:var(--text-dim);font-size:clamp(12px,1.4vw,17px);">(Why / What)</span>
+      <span style="color:var(--text-dim);font-size:clamp(18px,2.5vw,30px);">→</span>
+      <span style="color:var(--accent);font-size:clamp(16px,2.2vw,28px);">SPEC</span>
+      <span style="color:var(--text-dim);font-size:clamp(12px,1.4vw,17px);">(How / Contract)</span>
+      <span style="color:var(--text-dim);font-size:clamp(18px,2.5vw,30px);">→</span>
+      <span style="color:var(--ai);font-size:clamp(16px,2.2vw,28px);">CONTEXT</span>
+      <span style="color:var(--text-dim);font-size:clamp(12px,1.4vw,17px);">(Where / State)</span>
+    </div>
+
+    <!-- 3 Cards -->
+    <div style="display:flex;gap:clamp(12px,2vw,28px);flex-wrap:wrap;justify-content:center;max-width:1100px;width:100%;">
+      <!-- PRD -->
+      <div style="flex:1;min-width:260px;max-width:340px;padding:clamp(18px,2.5vw,32px);border-radius:16px;background:rgba(168,85,247,0.08);border:2px solid rgba(168,85,247,0.3);opacity:0;transform:translateY(20px);transition:opacity 0.5s,transform 0.5s;" class="ssot-card" data-ssot="0">
+        <div style="font-size:clamp(28px,4vw,44px);margin-bottom:8px;">📍</div>
+        <div style="font-weight:900;font-size:clamp(18px,2.5vw,30px);color:var(--human);margin-bottom:2px;">PRD.md</div>
+        <div style="font-size:clamp(13px,1.5vw,18px);color:var(--human);font-weight:700;margin-bottom:8px;">Why / What</div>
+        <div style="font-size:clamp(13px,1.4vw,18px);color:var(--text-dim);line-height:1.6;">
+          <strong style="color:var(--text)">人間が課題を定義 → AIが文書化</strong><br>
+          ユーザーストーリー + 受入条件<br>
+          スコープ内/外 + 完了条件
+        </div>
+        <div style="margin-top:10px;font-family:var(--mono);font-size:clamp(12px,1.3vw,16px);color:var(--human);background:rgba(168,85,247,0.1);border-radius:8px;padding:8px 12px;">
+          👤 人間が課題を伝える → 🤖 AIが生成
+        </div>
+        <div style="margin-top:8px;font-size:clamp(13px,1.5vw,18px);font-weight:700;color:var(--human);background:rgba(168,85,247,0.15);border-radius:8px;padding:6px 12px;text-align:center;">
+          👤 人間が参照する
+        </div>
+      </div>
+
+      <!-- SPEC -->
+      <div style="flex:1;min-width:260px;max-width:340px;padding:clamp(18px,2.5vw,32px);border-radius:16px;background:rgba(56,189,248,0.12);border:2.5px solid rgba(56,189,248,0.5);box-shadow:0 0 24px rgba(56,189,248,0.15),0 0 60px rgba(56,189,248,0.06);opacity:0;transform:translateY(20px);transition:opacity 0.5s 0.2s,transform 0.5s 0.2s;position:relative;" class="ssot-card" data-ssot="1">
+        <div style="position:absolute;top:clamp(-14px,-1.5vh,-10px);right:clamp(10px,1.5vw,18px);background:var(--accent);color:#fff;font-size:clamp(10px,1.1vw,13px);font-weight:700;padding:2px 10px;border-radius:10px;">最重要</div>
+        <div style="font-size:clamp(28px,4vw,44px);margin-bottom:8px;">🗺️</div>
+        <div style="font-weight:900;font-size:clamp(18px,2.5vw,30px);color:var(--accent);margin-bottom:2px;">SPEC.json</div>
+        <div style="font-size:clamp(13px,1.5vw,18px);color:var(--accent);font-weight:700;margin-bottom:8px;">How / Contract</div>
+        <div style="font-size:clamp(13px,1.4vw,18px);color:var(--text-dim);line-height:1.6;">
+          <strong style="color:var(--text)">PRDからAIが設計図を生成</strong><br>
+          API契約 / DB定義 / 認可ルール<br>
+          AIがコードを書く際の「契約書」
+        </div>
+        <div style="margin-top:10px;font-family:var(--mono);font-size:clamp(12px,1.3vw,16px);color:var(--accent);background:rgba(56,189,248,0.1);border-radius:8px;padding:8px 12px;">
+          🤖 PRDから自動生成 → AIの実装仕様書
+        </div>
+        <div style="margin-top:8px;font-size:clamp(13px,1.5vw,18px);font-weight:700;color:var(--accent);background:rgba(56,189,248,0.15);border-radius:8px;padding:6px 12px;text-align:center;">
+          🤖 AIが参照する
+        </div>
+      </div>
+
+      <!-- CONTEXT -->
+      <div style="flex:1;min-width:260px;max-width:340px;padding:clamp(18px,2.5vw,32px);border-radius:16px;background:rgba(34,197,94,0.12);border:2.5px solid rgba(34,197,94,0.5);box-shadow:0 0 24px rgba(34,197,94,0.15),0 0 60px rgba(34,197,94,0.06);opacity:0;transform:translateY(20px);transition:opacity 0.5s 0.4s,transform 0.5s 0.4s;position:relative;" class="ssot-card" data-ssot="2">
+        <div style="position:absolute;top:clamp(-14px,-1.5vh,-10px);right:clamp(10px,1.5vw,18px);background:var(--ai);color:#fff;font-size:clamp(10px,1.1vw,13px);font-weight:700;padding:2px 10px;border-radius:10px;">最重要</div>
+        <div style="font-size:clamp(28px,4vw,44px);margin-bottom:8px;">🧭</div>
+        <div style="font-weight:900;font-size:clamp(18px,2.5vw,30px);color:var(--ai);margin-bottom:2px;">CONTEXT.json</div>
+        <div style="font-size:clamp(13px,1.5vw,18px);color:var(--ai);font-weight:700;margin-bottom:8px;">Where / State</div>
+        <div style="font-size:clamp(13px,1.4vw,18px);color:var(--text-dim);line-height:1.6;">
+          <strong style="color:var(--text)">AIが今どこにいるかの記録</strong><br>
+          進捗 / 判断履歴 / 自律制御<br>
+          セッションが切れても状態を復元
+        </div>
+        <div style="margin-top:10px;font-family:var(--mono);font-size:clamp(12px,1.3vw,16px);color:var(--ai);background:rgba(34,197,94,0.1);border-radius:8px;padding:8px 12px;">
+          🤖 AIが常時更新 → セッション間の記憶
+        </div>
+        <div style="margin-top:8px;font-size:clamp(13px,1.5vw,18px);font-weight:700;color:var(--ai);background:rgba(34,197,94,0.15);border-radius:8px;padding:6px 12px;text-align:center;">
+          🤖 AIが参照する
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:clamp(16px,2.5vh,28px);text-align:center;max-width:900px;width:100%;">
+      <div style="font-size:clamp(16px,2.2vw,28px);font-weight:700;color:var(--accent);padding:clamp(10px,1.5vh,18px);border:1px solid rgba(56,189,248,0.2);border-radius:12px;background:rgba(56,189,248,0.05);">
+        スキーマで約束し、ゲートで守らせる
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 5 — 3 Documents Sample ═══ -->
+<div class="slide" id="slide5">
+  <div class="map-bg"></div>
+  <div class="content" style="display:flex;flex-direction:column;align-items:center;justify-content:center;">
+    <h2 style="font-size:clamp(24px,4vw,50px);font-weight:900;text-align:center;margin-bottom:clamp(4px,0.8vh,8px);">3文書の中身（実例: 投稿機能）</h2>
+    <p style="font-size:clamp(14px,1.8vw,22px);color:var(--text-dim);text-align:center;margin-bottom:clamp(14px,2.5vh,28px);">人間が <span style="color:var(--human)">PRD</span> を書く → AIが <span style="color:var(--accent)">SPEC</span> を生成 → AIが <span style="color:var(--ai)">CONTEXT</span> を更新</p>
+
+    <div style="display:flex;gap:clamp(8px,1.2vw,16px);width:100%;max-width:1300px;align-items:stretch;">
+      <!-- PRD.md -->
+      <div class="doc-card" data-doc="0" style="flex:1;border-radius:14px;background:rgba(168,85,247,0.06);border:1.5px solid rgba(168,85,247,0.25);padding:clamp(14px,1.8vw,24px);opacity:0;transform:translateY(16px);transition:opacity 0.5s,transform 0.5s;display:flex;flex-direction:column;gap:6px;overflow:hidden;">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+          <span style="font-size:clamp(20px,2.5vw,32px);">📍</span>
+          <span style="font-weight:900;font-size:clamp(18px,2.2vw,28px);color:var(--human);">PRD.md</span>
+          <span style="font-size:clamp(11px,1.2vw,15px);color:var(--text-dim);margin-left:auto;">Why / What</span>
+        </div>
+        <pre style="font-family:var(--mono);font-size:clamp(10px,1.15vw,14px);color:var(--text-dim);line-height:1.65;background:rgba(0,0,0,0.25);border-radius:10px;padding:clamp(10px,1.2vw,18px);overflow:auto;flex:1;margin:0;"><span style="color:var(--human);font-weight:700">## 課題</span>
+部署横断の情報が流通せず属人化
+
+<span style="color:var(--human);font-weight:700">## ユーザーストーリー</span>
+<span style="color:#94a3b8">US-01:</span> テキストを入力して投稿を作成したい
+<span style="color:#94a3b8">US-02:</span> 最新の投稿を一覧で閲覧したい
+<span style="color:#94a3b8">US-03:</span> 投稿の詳細を確認したい
+
+<span style="color:var(--human);font-weight:700">## スコープ外</span>
+リッチテキスト / 下書き / スケジュール
+
+<span style="color:var(--human);font-weight:700">## 完了の定義</span>
+<span style="color:#4ade80">☑</span> POST /api/posts で投稿作成できる
+<span style="color:#4ade80">☑</span> GET /api/posts でカーソルページネーション付き一覧</pre>
+      </div>
+
+      <!-- SPEC.json -->
+      <div class="doc-card" data-doc="1" style="flex:1;border-radius:14px;background:rgba(56,189,248,0.06);border:1.5px solid rgba(56,189,248,0.25);padding:clamp(14px,1.8vw,24px);opacity:0;transform:translateY(16px);transition:opacity 0.5s 0.2s,transform 0.5s 0.2s;display:flex;flex-direction:column;gap:6px;overflow:hidden;">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+          <span style="font-size:clamp(20px,2.5vw,32px);">🗺️</span>
+          <span style="font-weight:900;font-size:clamp(18px,2.2vw,28px);color:var(--accent);">SPEC.json</span>
+          <span style="font-size:clamp(11px,1.2vw,15px);color:var(--text-dim);margin-left:auto;">How / Contract</span>
+        </div>
+        <pre style="font-family:var(--mono);font-size:clamp(10px,1.15vw,14px);color:var(--text-dim);line-height:1.65;background:rgba(0,0,0,0.25);border-radius:10px;padding:clamp(10px,1.2vw,18px);overflow:auto;flex:1;margin:0;">{
+  <span style="color:var(--accent)">"user_stories"</span>: {
+    "US-01": "<span style="color:#fbbf24">投稿を作成したい</span>",
+    "US-02": "<span style="color:#fbbf24">投稿一覧を閲覧したい</span>",
+    "US-03": "<span style="color:#fbbf24">投稿詳細を確認したい</span>"
+  },
+  <span style="color:var(--accent)">"api"</span>: {
+    "POST /api/posts":   "<span style="color:#4ade80">投稿を作成</span>",
+    "GET  /api/posts":   "<span style="color:#4ade80">一覧取得</span>",
+    "GET  /api/posts/:id":"<span style="color:#4ade80">詳細取得</span>"
+  },
+  <span style="color:var(--accent)">"tech"</span>: "<span style="color:#94a3b8">Prisma + PostgreSQL</span>",
+  <span style="color:var(--accent)">"done_when"</span>: [
+    "<span style="color:#4ade80">POST /api/posts で投稿作成</span>",
+    "<span style="color:#4ade80">GET /api/posts でページネーション付き一覧</span>"
+  ]
+}</pre>
+      </div>
+
+      <!-- CONTEXT.json -->
+      <div class="doc-card" data-doc="2" style="flex:1;border-radius:14px;background:rgba(34,197,94,0.06);border:1.5px solid rgba(34,197,94,0.25);padding:clamp(14px,1.8vw,24px);opacity:0;transform:translateY(16px);transition:opacity 0.5s 0.4s,transform 0.5s 0.4s;display:flex;flex-direction:column;gap:6px;overflow:hidden;">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+          <span style="font-size:clamp(20px,2.5vw,32px);">🧭</span>
+          <span style="font-weight:900;font-size:clamp(18px,2.2vw,28px);color:var(--ai);">CONTEXT.json</span>
+          <span style="font-size:clamp(11px,1.2vw,15px);color:var(--text-dim);margin-left:auto;">Where / State</span>
+        </div>
+        <pre style="font-family:var(--mono);font-size:clamp(10px,1.15vw,14px);color:var(--text-dim);line-height:1.65;background:rgba(0,0,0,0.25);border-radius:10px;padding:clamp(10px,1.2vw,18px);overflow:auto;flex:1;margin:0;">{
+  <span style="color:var(--ai)">"status"</span>: "<span style="color:#fbbf24">in_progress</span>",
+  <span style="color:var(--ai)">"quick_resume"</span>: {
+    "current_state": "<span style="color:#fbbf24">投稿一覧を実装中</span>",
+    "blockers": <span style="color:#94a3b8">[]</span>,
+    "next_actions": ["<span style="color:#94a3b8">投稿詳細の実装</span>"]
+  },
+  <span style="color:var(--ai)">"progress"</span>: {
+    "投稿作成": "<span style="color:#4ade80">done</span>",
+    "投稿一覧": "<span style="color:#fbbf24">in_progress</span>",
+    "投稿詳細": "<span style="color:#94a3b8">pending</span>"
+  },
+  <span style="color:var(--ai)">"decisions"</span>: [{
+    "summary": "<span style="color:#94a3b8">投稿文字数上限を1000文字に設定</span>",
+    "at": "<span style="color:#94a3b8">2026-03-12</span>"
+  }]
+}</pre>
+      </div>
+    </div>
+
+    <div style="margin-top:clamp(12px,2vh,22px);text-align:center;font-size:clamp(16px,2.2vw,28px);font-weight:700;color:var(--accent);padding:clamp(10px,1.5vh,18px);border:1px solid rgba(56,189,248,0.2);border-radius:12px;background:rgba(56,189,248,0.05);max-width:900px;">
+      人間は「何を」だけ書く → AIが「どう作るか」と「今どうなっているか」を管理する
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 6 — Claude Code Only Features ═══ -->
+<div class="slide" id="slide6">
+  <div class="map-bg"></div>
+  <div class="content" style="display:flex;align-items:center;justify-content:center;">
+    <div class="s4-container">
+      <h2 class="s4-title">Claude Code <span style="color:var(--accent)">だから</span>うまくいった</h2>
+      <div class="s4-badge">ハーネスエンジニアリング — AIの出力を構造で保証する</div>
+      <div class="guardrail-grid">
+        <!-- Card 1: Hooks -->
+        <div class="gr-card" id="gr0" style="background:rgba(249,115,22,0.06);border:1.5px solid rgba(249,115,22,0.25);">
+          <div class="gr-top"><div class="gr-icon">🛡️</div><div><div class="gr-dev" style="color:#f97316;">Hooks</div></div></div>
+          <div class="gr-desc">AIの操作を<strong style="color:var(--text)">リアルタイムで検知・修正</strong><br>間違いを犯す前に自動で軌道修正する</div>
+          <div class="gr-code"><span style="color:#f97316;font-weight:700">infra/ を変更しようとした</span><br>→ ブロック「インフラは変更禁止」<br><br><span style="color:#f97316;font-weight:700">ファイルを保存した</span><br>→ 自動フォーマット + lint修正<br><br><span style="color:#f97316;font-weight:700">コードを変更した</span><br>→ テスト存在チェック + PRD.md更新強制</div>
+        </div>
+        <!-- Card 2: Skills -->
+        <div class="gr-card" id="gr1" style="background:rgba(168,85,247,0.06);border:1.5px solid rgba(168,85,247,0.25);">
+          <div class="gr-top"><div class="gr-icon">📋</div><div><div class="gr-dev" style="color:var(--human);">Skills</div></div></div>
+          <div class="gr-desc">複雑な開発手順を<strong style="color:var(--text)">ワンコマンドで実行</strong><br>毎回説明し直す必要がなくなる</div>
+          <div class="gr-code"><span style="color:var(--human);font-weight:700">/contract-codegen</span><br>→ PRD・SPEC・コード・テストを自動生成<br><br><span style="color:var(--human);font-weight:700">/spec-validator</span><br>→ SPECのスキーマ検証を実行<br><br><span style="color:var(--human);font-weight:700">/feature-doctor</span><br>→ 機能の健全性を診断<br><br><span style="color:var(--human);font-weight:700">/context-sync</span><br>→ CONTEXT.jsonの進捗を自動同期</div>
+        </div>
+        <!-- Card 3: Orchestrator -->
+        <div class="gr-card" id="gr2" style="background:rgba(34,197,94,0.06);border:1.5px solid rgba(34,197,94,0.25);">
+          <div class="gr-top"><div class="gr-icon">🎼</div><div><div class="gr-dev" style="color:var(--ai);">Orchestrator</div></div></div>
+          <div class="gr-desc">PRD投入から品質ゲート通過まで<strong style="color:var(--text)">人間の介入なしで完走</strong>する</div>
+          <div class="gr-code"><span style="color:var(--ai);font-weight:700">PRDを渡す</span><br>→ AIがSPEC生成 → コード実装<br><br><span style="color:var(--ai);font-weight:700">品質ゲート</span><br>→ lint→型→アーキテクチャ→テスト→ビルド 自動検証<br><br><span style="color:var(--ai);font-weight:700">失敗を検知</span><br>→ エラーを読み→修正→再実行<br><br><span style="color:var(--ai);font-weight:700">人間は最初と最後だけ</span></div>
+        </div>
+      </div>
+      <div class="s4-quote" id="s4quote">プロンプトはガチャ、ハーネスは確定</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 7 — Takeaway ═══ -->
+<div class="slide" id="slide7">
+  <div class="map-bg"></div>
+  <div class="content" style="display:flex;align-items:center;justify-content:center;">
+    <div class="s5-container">
+      <h2 style="font-size:clamp(26px,4.5vw,52px);font-weight:900;text-align:center;margin-bottom:clamp(4px,0.8vh,10px);">まとめ</h2>
+      <div class="s5-tomorrow">
+        <div class="s5-item" id="ti0"><div class="s5-item-num" style="font-size:clamp(22px,2.8vw,32px);">📍</div><div class="s5-item-text"><strong>意図を定義する</strong><br><span style="color:var(--text-dim)">人間は「なぜ作るか」だけ言語化する。調査も設計もAIの仕事</span></div></div>
+        <div class="s5-item" id="ti1"><div class="s5-item-num" style="font-size:clamp(22px,2.8vw,32px);">🗺️</div><div class="s5-item-text"><strong>SSOTで契約する</strong><br><span style="color:var(--text-dim)">PRD・SPEC・CONTEXTの3ファイルが地図データ。スキーマで約束し、ゲートで守らせる</span></div></div>
+        <div class="s5-item" id="ti2"><div class="s5-item-num" style="font-size:clamp(22px,2.8vw,32px);">🚗</div><div class="s5-item-text"><strong>ハーネスで完走させる</strong><br><span style="color:var(--text-dim)">Hooks・Skills・Orchestratorで、AIの出力を構造で保証する</span></div></div>
+      </div>
+      <div class="s5-final" id="s5final" style="font-size:clamp(20px,3.5vw,42px);color:var(--accent);">人間は意図、AIは実装</div>
+      <div style="display:flex;align-items:center;gap:clamp(16px,2.5vw,32px);margin-top:clamp(4px,0.8vh,10px);padding:clamp(10px,1.2vw,18px) clamp(16px,2vw,28px);background:rgba(30,41,59,0.6);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,0.08);border-radius:14px;">
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:2px;padding-right:clamp(14px,2vw,28px);border-right:1px solid rgba(255,255,255,0.08);">
+          <div style="font-size:clamp(15px,1.8vw,24px);font-weight:900;color:var(--text);letter-spacing:0.08em;">CyberAgent</div>
+          <div style="font-size:clamp(11px,1.3vw,16px);color:var(--text-dim);">AIオペレーション室</div>
+        </div>
+        <div style="font-size:clamp(15px,1.8vw,24px);font-weight:900;color:var(--text);">李 俊浩（じゅん）</div>
+        <div style="margin-left:auto;display:flex;align-items:center;gap:clamp(10px,1.5vw,18px);">
+          <div style="display:flex;align-items:center;gap:5px;font-size:clamp(12px,1.4vw,18px);color:var(--text-dim);">
+            <svg width="1.3em" height="1.3em" viewBox="0 0 24 24" fill="currentColor" style="opacity:0.6;"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+            <span style="font-family:var(--mono);">@buddypia</span>
+          </div>
+          <img src="data:image/png;base64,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IaIBAAgRDQBAiGgAAEJEAwAQIhoAgBDRAACEiAYAIKS11GRS/BPGzfYnuf0pcIomr/25Gs32GkxxzClqumiAxrDeeuuNGjWqc/d94403Jk6cWOsRlVpbW3/84x+vssoqy/3XadOm3XPPPTVfKVBPogGS9N5772299dZHHXVUJ+7b1tY2b968hx56qLZDuvzyy48//vjl/tP777+/884713Z1QA7KTSaPOU5VXvNcwO2b13o/2yqrrPL88893bqI++OCDL37xizUczFlnnbWidf3nP//ZaaedSnnLayN2bgN16ZCMuQHmOS9JDjrFnSNFec1zAbdvXuv9XFtuueXcuXM7N1dPP/10jx49ajKMgw8+uK2tbblrWbp06YEHHlgqgLw2Yue2TpcOyZgbYJ7z4tsTkLDXXnvtyCOP7Ny73uDBg8eMGVP9GIYMGTJ27NgVfZTspJNOuvfee6tfC1AI5SaT93ynJK95LuD2zWu9QZdddlnnpqutra3KwwDbbLPNnDlzVvT4F154Yakw8tqInds0XTokY26Aec5LkoNOcedIUV7zXMDtm9d6g3r06PHUU08tO6pDDz10zQ4233zzt99+u2KZOXPm9OvXr3Pr7du375tvvrmiObn99ttbWgp0LLOwO0/9h2TMDTDPeUly0CnuHCnKa54LuH3zWm/cJptsMnv27IpRzZkzZ7PNNuu42JAhQ5YsWVKx2LPPPtuzZ8+VXWOfPn0+42OYTzzxxIq+e5mXwu489R+SMTfAPOclyUGnuHOkKK95LuD2zWu9K2XYsGFLly793CA488wzlx3/5ZdfvlLr6tat26RJk1Y0G6+99tq6665bKpjC7jz1H5IxN8A85yXJQae4c6Qor3ku4PbNa70r65xzzll2bFdeeWXHZbIsW+7v+4MOOii+oquuumpFUzF79uwtttiiVDyF3XnqPyRjboB5zkuSg05x50hRXvNcwO2b13pXVktLy0MPPbTs8A4//PCOi6211lpvvPFGxTLz5s3baqutGuOSDMtV2J2n/kMy5gaY57wkOegUd44U5TXPBdy+ea23E9Zdd92ZM2dWDG/+/PnbbLNNx8UGDx780UcfVSz24osvfuELX2iASzIsV2F3nvoPyZgbYJ7zkuSgU9w5UpTXPBdw++a13s7Zaaedlg2Cv/3tb7169eq42M9+9rNln8ivf/3rz3jkIUOGLFq0aEWTMHr06FKBFXbnqf+QjLkB5jkvSQ46xZ0jRXnNcwG3b17r7bRTTjll2UFOmDCh4zJZlt19993LLnbEEUekfkmG5SrszlP/IRlzA8xzXpIcdIo7R4rymucCbt+81ttpWZb99re/XXacxx57bMfF1lhjjX/9618VyyxYsKB///4VD7jhhhtOnz59RU9/4sSJhbokw3IVduep/5CMuQHmOS9JDjrFnSNFec1zAbdvXuutRp8+fV599dWKcS5atGjgwIEdFxs0aNCyZxymTp266qqrpntJhuUq7M5T/yEZcwPMc16SHHSKO0eK8prnAm7fvNZbpW233XbhwoUVQ50+ffraa6/dcbHRo0cv+4zGjx+f7iUZlquwO0/9h2TMDTDPeUly0CnuHCnKa54LuH3zWm/1jj766GVHe//991f8fanx48cvu9hRRx2V6CUZlquwO0/9h2TMDTDPeUly0CnuHCnKa54LuH3zWm9N3HzzzcsO+NRTT+24zGqrrTZt2rSKZRYuXHjttdeu6CkvWLBg0KBBpXQUduep/5CMuQHmOS9Zwd/v+PRDbZ2eh2q2b17rrUY1Y67m6XTRemtilVVW+fOf/7z99tt3vHHp0qXDhg174okn2m8ZMGDAM88887nXafjUxx9/fNBBB6X1N6+r2YgNtj93qRR/p6T4XpeXon/gGajSokWLvvvd73744Ycdb2xtbZ04ceKGG27YfsvUqVNPOumk4GOedNJJaRUDUBOiARrf66+/fuSRR1b8l2j99defMGFCt27d2m+59tprb7311s99tF/84hcVf88CaBKiAZrCpEmTrrjiioobd99993POOafjLccff/wrr7zyGY9z5513nnHGGV0zRqDofKYhAT7TUJ+5atTPNLTr3r375MmTv/GNb3S8sVwujxgxYtKkSe23fOUrX3n22Wc7Xqeh3ZNPPjl8+PBFixaVEuQzDQWZ5wLymYY40ZAA0VCfuWr4aCiVSptsssnzzz+/zjrrdLzxgw8+GDhw4Jtvvtl+y5FHHjl27NiK+3744Yebb775nDlzSmkSDQWZ5wISDXFOT0ATmTFjxsEHH/zxxx93vHHttde+8847e/bs2X7LLbfccvPNN1fcd/XVVz/kkEPqNVKgiEQDNJfHHnvsvPPOq7hx0KBBF110Ucdbjj/++BdeeKFisUsvvXTnnXfu+jECBeX0RAKcnqjPXDXD6YlPtbS0PPjgg3vttVfF7SNHjhw3blz7j1tuueVzzz232mqrdVzmrbfe2mGHHT744INSapyeKMg8F5DTE3GONEDTaWtrO+KII2bOnFlx+9VXX73NNtu0//jaa69V/FXMUqm06aabjh07Nq1IAmpFNEAzmj179ne+853Fixd3vLF379533313nz592m+54447rrnmmor77r///vHLQAGNRDRAk3r66afPPPPMihu32mqra6+9tuMtP/3pT59//vmKxS688MKKr24CzcBnGhLgMw31mavm+UxDuyzL/vjHP+6yyy4Vt//whz/smA5f+tKX/vrXv66++uodl5kxY8b222+f0IcbfKahIPNcQD7TEOdIAzSvffbZZ8cdd1z29ssvv3zgwIHtP/7zn/8cOXJkxS+DTTbZZNy4cS0t3kOgiXjBQ5MaOHDgHXfc0drauuw/9ezZ86677lp77bXbb7nvvvuW/XsT++yzz2mnndb1IwWKwumJBDg9UZ+5aqrTE/369Xvqqac22GCDz1jmd7/73be+9a325969e/cpU6ZUnMv4+OOP99prr8cee6xUeE5PFGSeC8jpiThHGqDprL766vfdd99nF8On35I49dRT239csmTJwQcfXPEhhm7duo0fP77jn9gGGphogObSo0ePu+66a8CAAZGFzzvvvN122639xxkzZiz3T2yPHz++45/YBhqVaIAmkmXZ2LFjhw0bttx/ffvtt+fNm9fxltbW1ttvv3399ddvv+WBBx6ouOB0qVTaY489zjrrrK4ZMlAgPtOQAJ9pqM9cNcNnGi644ILTTz99uf80f/783XbbbdNNN7333nsrns6UKVP23HPP9j9z1draOnny5F133bXjMm1tbfvss88jjzxSKiqfaSjIPBeQzzSshHKC8nq+zbbevBRwnrt0zHVzzDHHrGj8ixcvHj58+KeLXXLJJcsuMGbMmI4PtfHGG7/33nsVy7z77rt9+/YtFVWndgpWmu3b2JJ8IeX1xtFs681LAee5S8dcH/vuu++SJUuWO/i2trZRo0a1L9na2vrkk08uu8y3v/3tjg84bNiwpUuXViw2ZcqU5X6Hswiq2DVYCbZvY/OZBmjqSzKUSqVzzz335ptvbv9x6dKlhxxyyOzZszsuk2XZzTffvNlmm7Xf8thjj11wwQUVDzVkyJBzzjmn1sMHiiLJzzQ02zn+ZjvfVsB5TvozDZ99SYYJEyYcfvjhyz7BoUOHPvLIIxXfifjLX/7yP//zPx999NGnP7a0tDz88MN77rlnx2XK5fKBBx543333lQomxddCivJ6Ldi+9eFIAzTvJRmmTJkyatSo5b7bPv744xWfYyiVSoMGDbr44ovbf2xrazv88MPfeeedZY9J9OvXr0bPACgQRxrS/h9wl643LwWc50SPNPTo0ePBBx9c0RcsX3755V133XXu3LkruntLS8sDDzyw9957V9w+cuTIcePGtf+4++67/+EPf6g4JvHMM8/stttuFX96O18pvhZS5EhDY3OkARpTlmU33HDDioph1qxZ++6772cUw6cHEg477LDp06dX3H711Vdvs8027T9OmTLl3HPPrVhm8ODB5513XhXDBwqpnKC8nm+zrTcvBZznLh1zF7ngggtWNNp58+Z97WtfCz7O4MGDP/roo4pHePXVV/v06dO+TEtLy0MPPVSxTFtb24gRI0qF0dn9gpVj+zY2RxqgAR1zzDEruojTkiVLDjrooBdeeCH4UM8888yyD7XVVltdd9117T+2tbUdccQRb7/9dsdlsiy76aabOn7hAkheOUF5Pd9mW29eCjjPXTrmHC/JEDdx4sRlH+24447ruMxOO+20ePHiimWeffbZnj17lgqgs/sFK8f2bWxJvpDyeuNotvXmpYDz3KVjrq2BAwfOnz9/ReM8++yzO/ewvXv3/vvf/17xaIsWLRo4cGDHxU4//fRlV3rFFVeUCqBTOwUrzfZtbL49kfan+rt0vXkp4Dyn8u2Jzl2SIWjAgAFPP/30qquu2vHGN998c+DAge1/LzvLsnvuuafi2pGlUumwww6bMGFCKVcpvhZS5NsTjU00pP3LrEvXm5cCznMS0bDmmmv+6U9/6t+//3L/9dFHH91vv/2WLFlSzSpGjRp10003Vdz4+9//vuMFJddaa60rr7yye/fuHZeZN2/ewIEDX3/99VJ+UnwtpEg0NDbRkPYvsy5db14KOM/Fj4YqL8kQd8MNN/zgBz/oxB2nTp06ePDg//73v6WcpPhaSJFoaGy+PQHJq/6SDHEnnHDC888/34k7Dhgw4NJLL63JGIC8iAZI3vnnn3/EEUcs95/mz5+/3377vfXWW7Va16JFi773ve99+OGHnbjvcccdN3LkyFqNBKg/pyfSPmzepevNSwHnucinJ4455piOl0zoaMmSJfvvv/8jjzxS85UecMABkyZN6sSzXrhw4Y477vjKK6+U6i7F10KKnJ5obI40QML23Xffq6++ern/9Ol1FLqiGEql0v3339+5cw29evWaOHFixVcwgFQ40pD2/4C7dL15KeA8F/NIQ0tLy49+9KPevXsv91+nT59+xx13dN3au3fvfsIJJ/To0aMT93300Uc798GIaqT4WkiRIw2NTTSk/cusS9eblwLOczGjgYZ/LaRINDS21lKCvPgb+5e37Usj/bZrtv05r/8gFfA/Gw25b/hMAwAQIhoAgBDRAACEiAYAIEQ0AAAhogEACBENAECIaAAAQkQDABAiGgCAENEAAISIBgAgRDQAACGiAQAIEQ1QAz169DCPRdazZ8+8hwCNQDRADfTq1cs8Flnv3r3zHgI0AtEANdCnTx/zWGQ2ENSEaIAa2HDDDc1jkdlAUBOiAWqgb9++5rHIbCCoidZSgrIs6/R9y+VyLvfNa8zVyOv5pujoo4++55578h4FK9S/f/9qdvhq9ue8Xvspvgbzeq9Lca7y4kgD1MB2221nHotsxIgReQ8BGoFogBrYaKONhg0bZiqLaYsttthhhx3yHgU0AtEAtTFy5EhTWUy777573kOABiEaoDaGDh3a2prkh4QaW7du3Y4++ui8RwENQjRAbWy88cannXaa2SyaPfbYY/DgwXmPAhqEaICaOfzww1tavKYKJMuyn/zkJ3mPAhqHNziomf79+59zzjkmtDj23XffAw44IO9RQOPI8vpebDVSvOZBimOuRoN97zm+Cd5///1BgwZNnz69i0fE51tjjTWeeeaZL3/5y+nuz67TUB8pbt+8ONIAtbTOOuvceOON5rQITjzxxJoUA9BONECNDR069OKLLzat+RoxYsTZZ59tK0BtiQaovdH/h5nNy4477njrrbeaf6g50QC117179/PPP//QQw81ufW33Xbb3X///b179zb5UHOiAbpEr169rrvuOscb6mzHHXd86KGH1ltvvXqvGJqDaICu0qtXr4suusjnG+pmxIgRkydP3mCDDeq3SmgyogG6UI8ePU4++eRHH320X79+JrrrrLnmmmPGjLn77rtXXXVV8wxdx3Ua6sR1GpJW/dep//3vf992220nn3zy0qVLazQoPpFl2fDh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" alt="X QR" style="width:clamp(88px,11vw,130px);height:clamp(88px,11vw,130px);border-radius:10px;">
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="nav-dots" id="navDots"></div>
+<div class="slide-counter" id="slideCounter"></div>
+
+<script>
+// Auto-scale: 1920px基準で画面幅に応じてzoom
+function updateZoom(){const z=Math.max(1,window.innerWidth/1920);document.documentElement.style.zoom=z}
+window.addEventListener('resize',updateZoom);updateZoom();
+
+const slides=document.querySelectorAll('.slide'),totalSlides=slides.length;let current=0;
+const navDots=document.getElementById('navDots');
+for(let i=0;i<totalSlides;i++){const d=document.createElement('button');d.className='nav-dot'+(i===0?' active':'');d.addEventListener('click',()=>goTo(i));navDots.appendChild(d);}
+function updateCounter(){document.getElementById('slideCounter').textContent=`${current+1} / ${totalSlides}`}updateCounter();
+function goTo(n){if(n<0||n>=totalSlides||n===current)return;slides[current].classList.remove('active');navDots.children[current].classList.remove('active');current=n;slides[current].classList.add('active');navDots.children[current].classList.add('active');updateCounter();triggerSlideAnimation(current);}
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();goTo(current+1)}if(e.key==='ArrowLeft'){e.preventDefault();goTo(current-1)}});
+let tx=0;document.addEventListener('touchstart',e=>{tx=e.changedTouches[0].screenX});document.addEventListener('touchend',e=>{const d=e.changedTouches[0].screenX-tx;if(Math.abs(d)>50)goTo(current+(d<0?1:-1))});
+document.addEventListener('click',e=>{if(e.target.closest('.nav-dots,button'))return;const x=e.clientX/window.innerWidth;if(x>0.65)goTo(current+1);else if(x<0.35)goTo(current-1)});
+
+// Slide 1
+(function(){
+  setTimeout(()=>{const el=document.getElementById('s1Top');if(el)el.classList.add('show');},50);
+  setTimeout(()=>document.getElementById('s1Title').classList.add('show'),100);
+  setTimeout(()=>document.getElementById('s1Sub').classList.add('show'),200);
+  setTimeout(()=>document.getElementById('s1Flow').classList.add('show'),400);
+  setTimeout(()=>{const el=document.getElementById('s1Stats');if(el){el.classList.add('show');ac('cnt1',39,800);ac('cnt2',19,800);ac('cnt3',8,600)}},600);
+})();
+function ac(id,target,dur){const el=document.getElementById(id),t0=performance.now();(function t(now){const p=Math.min((now-t0)/dur,1);el.textContent=Math.round((1-Math.pow(1-p,3))*target);if(p<1)requestAnimationFrame(t)})(t0)}
+
+// Slide 2 — SVG Map
+let s2cP=false;const sfC='チームの知見が消えていく、なんとかしたい';
+function playSlide2C(){if(s2cP)return;s2cP=true;
+  const bar=document.getElementById('searchBarC'),txt=document.getElementById('searchTextC'),cur=document.getElementById('searchCursorC');
+  const calc=document.getElementById('s2CalcC');
+  const allWp=['wp0C','wp1C','wp2C','wp3C','wp4C','wp5C','wpStartC','wpGoalC'];
+  const allMl=['ml0C'];
+
+  function resetAll(){
+    bar.classList.remove('show');txt.textContent='';cur.style.display='';
+    calc.classList.remove('show');
+    document.getElementById('routeBgC').classList.remove('drawn');
+    document.getElementById('routeLineC').classList.remove('drawn');
+    allWp.forEach(id=>document.getElementById(id).classList.remove('show'));
+    document.getElementById('dirPanelC').classList.remove('show');
+    document.getElementById('markerC').classList.remove('show');
+    allMl.forEach(id=>document.getElementById(id).classList.remove('show'));
+    document.getElementById('s2TagC').classList.remove('show');
+  }
+
+  function runCycle(){
+    setTimeout(()=>bar.classList.add('show'),200);
+    let ci=0;
+    setTimeout(()=>{
+      const iv=setInterval(()=>{
+        if(ci<sfC.length){txt.textContent=sfC.substring(0,++ci)}
+        else{clearInterval(iv);cur.style.display='none';startCalc()}
+      },50);
+    },400);
+
+    function startCalc(){
+      setTimeout(()=>calc.classList.add('show'),200);
+      setTimeout(()=>{calc.classList.remove('show');drawRoute()},1200);
+    }
+
+    function drawRoute(){
+      document.getElementById('routeBgC').classList.add('drawn');
+      document.getElementById('routeLineC').classList.add('drawn');
+      setTimeout(()=>document.getElementById('wpStartC').classList.add('show'),400);
+      setTimeout(()=>document.getElementById('wpGoalC').classList.add('show'),800);
+      [0,1,2,3,4,5].forEach((i,idx)=>{
+        setTimeout(()=>document.getElementById('wp'+i+'C').classList.add('show'),1000+idx*400);
+      });
+      setTimeout(()=>document.getElementById('dirPanelC').classList.add('show'),2200);
+      setTimeout(()=>{
+        document.getElementById('markerC').classList.add('show');
+        moveMarker();
+      },3200);
+      setTimeout(()=>document.getElementById('ml0C').classList.add('show'),4000);
+      setTimeout(()=>document.getElementById('s2TagC').classList.add('show'),5000);
+    }
+
+    function moveMarker(){
+      const path=document.getElementById('routeLineC'),mk=document.getElementById('markerC');
+      const mkPulse=document.getElementById('mkPulseC'),mkDot=document.getElementById('mkDotC');
+      const len=path.getTotalLength(),dur=10000,t0=performance.now();
+      const hR=168,hG=85,hB=247, aR=34,aG=197,aB=94;
+      (function step(now){
+        const p=Math.min((now-t0)/dur,1);
+        const e=p<0.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
+        const pt=path.getPointAtLength(e*len);
+        mk.setAttribute('transform','translate('+pt.x+','+pt.y+')');
+        const r=Math.round(hR+(aR-hR)*e),g=Math.round(hG+(aG-hG)*e),b=Math.round(hB+(aB-hB)*e);
+        const c='rgb('+r+','+g+','+b+')';
+        mkPulse.setAttribute('fill',c);mkDot.setAttribute('fill',c);
+        if(p<1)requestAnimationFrame(step);
+        else{
+          setTimeout(()=>setTimeout(moveMarker,800),3000);
+        }
+      })(t0);
+    }
+  }
+  runCycle();
+}
+
+// Slide 2a — Why→Research→Decision
+let s2aP=false;function playSlide2a(){if(s2aP)return;s2aP=true;for(let i=0;i<=2;i++)setTimeout(()=>document.getElementById('s2ac'+i).classList.add('show'),200+i*250);setTimeout(()=>document.getElementById('s2aQuote').style.opacity='1',1000)}
+
+// Slide 2b — Route Detail
+let s2bP=false;function playSlide2b(){if(s2bP)return;s2bP=true;for(let i=0;i<=5;i++)setTimeout(()=>document.getElementById('s2bc'+i).classList.add('show'),200+i*200);setTimeout(()=>document.getElementById('s2bHandoff').classList.add('show'),800)}
+
+// Slide 3 — SSOT
+let s3P=false;function playSlide3(){if(s3P)return;s3P=true;
+  document.querySelectorAll('.ssot-card').forEach((c,i)=>{
+    setTimeout(()=>{c.style.opacity='1';c.style.transform='translateY(0)'},300+i*250);
+  });
+}
+
+// Slide 4 — Pipeline (was 3)
+let s4P=false;function playSlide4(){if(s4P)return;s4P=true;for(let i=0;i<=5;i++)setTimeout(()=>document.getElementById('pc'+i).classList.add('show'),200+i*200);setTimeout(()=>document.getElementById('handoff').style.opacity='1',600)}
+
+// Slide 5 — 3 Documents Sample
+let s5P=false;function playSlide5(){if(s5P)return;s5P=true;
+  document.querySelectorAll('.doc-card').forEach((c,i)=>{
+    setTimeout(()=>{c.style.opacity='1';c.style.transform='translateY(0)'},300+i*300);
+  });
+}
+
+// Slide 6 — Claude Code (was 5)
+let s6P=false;function playSlide6(){if(s6P)return;s6P=true;for(let i=0;i<3;i++)setTimeout(()=>document.getElementById('gr'+i).classList.add('show'),200+i*300);setTimeout(()=>document.getElementById('s4quote').classList.add('show'),1200)}
+
+// Slide 7 — Takeaway (was 6)
+let s7P=false;function playSlide7(){if(s7P)return;s7P=true;for(let i=0;i<3;i++)setTimeout(()=>document.getElementById('ti'+i).classList.add('show'),300+i*300);setTimeout(()=>document.getElementById('s5final').classList.add('show'),1200)}
+
+function triggerSlideAnimation(i){switch(i){case 1:playSlide2C();break;case 2:playSlide2a();break;case 3:playSlide3();break;case 4:playSlide5();break;case 5:playSlide6();break;case 6:playSlide7();break}}
+</script>
+</body>
+</html>
